@@ -3,6 +3,7 @@
  * приложений, жесты, кнопки, автоматическое выключение экрана.
  */
 #include <time.h>
+#include <math.h>
 #include "freertos/FreeRTOS.h"
 #include "driver/gpio.h"
 #include "esp_log.h"
@@ -208,6 +209,55 @@ static void app_icon_cb(lv_event_t *e)
     pip_app_open(app);
 }
 
+/* ---- «Лицо»: реакции на касание и движение ---- */
+static const pip_emotion_t k_tap_reactions[] = {
+    PIP_EMO_HAPPY, PIP_EMO_JOY, PIP_EMO_LOVE, PIP_EMO_WINK, PIP_EMO_SURPRISED, PIP_EMO_CONFUSED,
+};
+static int s_demo_emotion = -1;
+
+static void face_click_cb(lv_event_t *e)
+{
+    size_t n = sizeof(k_tap_reactions) / sizeof(k_tap_reactions[0]);
+    pip_face_react(k_tap_reactions[lv_rand(0, n - 1)], 2500);
+}
+
+static void face_long_cb(lv_event_t *e)
+{
+    /* долгое нажатие — показать следующую эмоцию с подписью */
+    s_demo_emotion = (s_demo_emotion + 1) % PIP_EMO_COUNT;
+    pip_face_react((pip_emotion_t)s_demo_emotion, 4000);
+    pip_toast(pip_emotion_name((pip_emotion_t)s_demo_emotion));
+}
+
+static void face_sensors(void)
+{
+    float a[3], w[3];
+    if (!pip_imu_read(a, w)) return;
+    /* Оси датчика: X — к верхнему краю экрана, Y — к левому.
+     * Зрачки «скатываются» в сторону наклона. */
+    pip_face_look(a[1] * 1.8f, a[0] * 1.8f);
+    float g = sqrtf(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+    if (fabsf(g - 1.0f) > 0.9f) pip_face_react(PIP_EMO_DIZZY, 2500);   /* потрясли */
+}
+
+static void face_mood(void)
+{
+    pip_power_t p = pip_power_get();
+    pip_emotion_t mood = PIP_EMO_NEUTRAL;
+    if (pip_time_valid()) {
+        time_t now = time(NULL);
+        struct tm tm;
+        localtime_r(&now, &tm);
+        if (tm.tm_hour >= 23 || tm.tm_hour < 7) mood = PIP_EMO_SLEEPY;
+    }
+    if (p.charging) mood = PIP_EMO_HAPPY;
+    else if (p.battery && p.percent >= 0 && p.percent < 15) mood = PIP_EMO_SAD;
+    pip_face_set_mood(mood);
+}
+
+static lv_obj_t *s_tiles;
+static lv_obj_t *s_tile_face;
+
 static void build_home(void)
 {
     s_home = lv_obj_create(NULL);
@@ -215,46 +265,59 @@ static void build_home(void)
     lv_obj_remove_flag(s_home, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_event_cb(s_home, screen_loaded_cb, LV_EVENT_SCREEN_LOADED, NULL);
 
-    s_status = pip_label(s_home, &pip_font_20, 0xB0B0B0, "");
-    lv_obj_align(s_status, LV_ALIGN_TOP_MID, 0, 36);
+    /* Два экрана, листаются пальцем: 0 — часы с «лицом», 1 — приложения */
+    s_tiles = lv_tileview_create(s_home);
+    lv_obj_set_style_bg_opa(s_tiles, LV_OPA_TRANSP, 0);
+    lv_obj_set_scrollbar_mode(s_tiles, LV_SCROLLBAR_MODE_OFF);
+    s_tile_face = lv_tileview_add_tile(s_tiles, 0, 0, LV_DIR_RIGHT);
+    lv_obj_t *t_apps = lv_tileview_add_tile(s_tiles, 1, 0, LV_DIR_LEFT);
 
-    s_clock = pip_label(s_home, &pip_font_clock, 0xFFFFFF, "--:--");
-    lv_obj_align(s_clock, LV_ALIGN_TOP_MID, 0, 72);
+    /* ---- экран 1: лицо и часы ---- */
+    lv_obj_t *face = pip_face_create(s_tile_face);
+    lv_obj_add_flag(face, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(face, face_click_cb, LV_EVENT_SHORT_CLICKED, NULL);
+    lv_obj_add_event_cb(face, face_long_cb, LV_EVENT_LONG_PRESSED, NULL);
 
-    s_date = pip_label(s_home, &pip_font_20, 0x8AB4F8, "");
-    lv_obj_align(s_date, LV_ALIGN_TOP_MID, 0, 182);
+    s_clock = pip_label(s_tile_face, &pip_font_44, 0xFFFFFF, "--:--");
+    lv_obj_align(s_clock, LV_ALIGN_TOP_MID, 0, 46);
+    s_status = pip_label(s_tile_face, &pip_font_20, 0x9A9AA0, "");
+    lv_obj_align(s_status, LV_ALIGN_TOP_MID, 0, 18);
+    s_date = pip_label(s_tile_face, &pip_font_20, 0x8AB4F8, "");
+    lv_obj_align(s_date, LV_ALIGN_BOTTOM_MID, 0, -62);
+    lv_obj_t *hint = pip_label(s_tile_face, &pip_font_20, 0x55555C, "приложения " LV_SYMBOL_RIGHT);
+    lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -30);
 
-    /* Приложения — карусель в нижней половине круга: листайте влево/вправо */
-    lv_obj_t *car = lv_obj_create(s_home);
-    lv_obj_remove_style_all(car);   /* без рамок и полос прокрутки темы */
-    lv_obj_set_size(car, PIP_SCREEN_SIZE, 200);
-    lv_obj_set_pos(car, 0, 228);
-    const int item_w = 140;
-    lv_obj_set_style_pad_hor(car, (PIP_SCREEN_SIZE - item_w) / 2, 0);
-    lv_obj_set_style_pad_column(car, 6, 0);
-    lv_obj_set_flex_flow(car, LV_FLEX_FLOW_ROW);
-    lv_obj_set_scroll_dir(car, LV_DIR_HOR);
-    lv_obj_set_scroll_snap_x(car, LV_SCROLL_SNAP_CENTER);
-    lv_obj_set_scrollbar_mode(car, LV_SCROLLBAR_MODE_OFF);
-    lv_obj_add_flag(car, LV_OBJ_FLAG_SCROLL_ONE);
+    /* ---- экран 2: сетка приложений ---- */
+    lv_obj_t *title = pip_label(t_apps, &pip_font_20, 0x9A9AA0, "Приложения");
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 26);
+    lv_obj_t *grid = lv_obj_create(t_apps);
+    lv_obj_remove_style_all(grid);
+    lv_obj_set_size(grid, 360, PIP_SCREEN_SIZE - 60);
+    lv_obj_align(grid, LV_ALIGN_TOP_MID, 0, 60);
+    lv_obj_set_style_pad_top(grid, 40, 0);
+    lv_obj_set_style_pad_bottom(grid, 110, 0);
+    lv_obj_set_style_pad_row(grid, 6, 0);
+    lv_obj_set_flex_flow(grid, LV_FLEX_FLOW_ROW_WRAP);
+    lv_obj_set_flex_align(grid, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+    lv_obj_set_scroll_dir(grid, LV_DIR_VER);
+    lv_obj_set_scrollbar_mode(grid, LV_SCROLLBAR_MODE_OFF);
 
     for (size_t i = 0; i < pip_apps_count; i++) {
         const pip_app_t *app = pip_apps[i];
-        lv_obj_t *item = lv_obj_create(car);
+        lv_obj_t *item = lv_obj_create(grid);
         lv_obj_remove_style_all(item);
-        lv_obj_set_size(item, item_w, 190);
+        lv_obj_set_size(item, 116, 124);
         lv_obj_remove_flag(item, LV_OBJ_FLAG_SCROLLABLE);
         lv_obj_add_flag(item, LV_OBJ_FLAG_EVENT_BUBBLE);
-
-        lv_obj_t *b = pip_round_button(item, 110, app->color, app->icon, &pip_font_icons);
-        lv_obj_align(b, LV_ALIGN_TOP_MID, 0, 8);
-        lv_obj_add_flag(b, LV_OBJ_FLAG_SCROLL_CHAIN_HOR);
+        lv_obj_t *b = pip_round_button(item, 84, app->color, app->icon, &pip_font_icons);
+        lv_obj_align(b, LV_ALIGN_TOP_MID, 0, 2);
         lv_obj_add_event_cb(b, app_icon_cb, LV_EVENT_SHORT_CLICKED, (void *)app);
         lv_obj_t *l = pip_label(item, &pip_font_20, 0xD0D0D0, app->name);
-        lv_obj_align_to(l, b, LV_ALIGN_OUT_BOTTOM_MID, 0, 8);
+        lv_obj_align(l, LV_ALIGN_TOP_MID, 0, 92);
     }
 
     update_home();
+    face_mood();
     lv_screen_load(s_home);
 }
 
@@ -290,7 +353,17 @@ static void tick_fast(lv_timer_t *t)
 
 static void tick_slow(lv_timer_t *t)
 {
-    if (lv_screen_active() == s_home) update_home();
+    if (lv_screen_active() == s_home) {
+        update_home();
+        face_mood();
+    }
+}
+
+static void tick_face(lv_timer_t *t)
+{
+    if (s_screen_on && lv_screen_active() == s_home && lv_tileview_get_tile_active(s_tiles) == s_tile_face) {
+        face_sensors();
+    }
 }
 
 /* Контроллер AMOLED (CO5300) рисует только области с чётными координатами.
@@ -329,5 +402,6 @@ void pip_os_start(void)
     build_home();
     lv_timer_create(tick_fast, 50, NULL);
     lv_timer_create(tick_slow, 1000, NULL);
+    lv_timer_create(tick_face, 100, NULL);
     bsp_display_unlock();
 }
