@@ -20,7 +20,7 @@ static void tick(lv_timer_t *t)
     s_fx += 0.25f * (a[0] - s_fx);
     s_fy += 0.25f * (a[1] - s_fy);
     int r = 160;   /* радиус хода пузырька */
-    int x = (int)(-s_fx * r), y = (int)(s_fy * r);
+    int x = (int)(s_fx * r), y = (int)(s_fy * r);
     float d = sqrtf((float)(x * x + y * y));
     if (d > r) {
         x = (int)(x * r / d);

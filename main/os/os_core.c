@@ -23,6 +23,8 @@ static bool s_screen_on = true;
 static bool s_keep_awake;
 static bool s_boot_prev;
 
+static void screen_loaded_cb(lv_event_t *e);
+
 /* ------------------------------------------------------------------ */
 /* Помощники                                                          */
 /* ------------------------------------------------------------------ */
@@ -141,6 +143,7 @@ void pip_app_open(const pip_app_t *app)
     lv_obj_set_style_bg_color(s_app_screen, lv_color_black(), 0);
     lv_obj_remove_flag(s_app_screen, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_event_cb(s_app_screen, app_gesture_cb, LV_EVENT_GESTURE, NULL);
+    lv_obj_add_event_cb(s_app_screen, screen_loaded_cb, LV_EVENT_SCREEN_LOADED, NULL);
     app->create(s_app_screen);
     lv_screen_load_anim(s_app_screen, LV_SCREEN_LOAD_ANIM_MOVE_LEFT, 200, 0, false);
 }
@@ -177,8 +180,9 @@ static void update_home(void)
         lv_label_set_text_fmt(s_date, "%s, %d %s", k_wday[tm.tm_wday], tm.tm_mday, k_month[tm.tm_mon]);
     } else {
         lv_label_set_text(s_clock, "--:--");
-        lv_label_set_text(s_date, pip_net_has_credentials() ? "синхронизация времени…"
-                                                            : "время: нужен Wi-Fi");
+        if (!pip_net_has_credentials()) lv_label_set_text(s_date, "время: нужен Wi-Fi");
+        else if (!pip_net_connected()) lv_label_set_text_fmt(s_date, "нет связи с «%s»", pip_net_ssid());
+        else lv_label_set_text(s_date, "синхронизация времени…");
     }
 
     pip_power_t p = pip_power_get();
@@ -209,6 +213,7 @@ static void build_home(void)
     s_home = lv_obj_create(NULL);
     lv_obj_set_style_bg_color(s_home, lv_color_black(), 0);
     lv_obj_remove_flag(s_home, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_event_cb(s_home, screen_loaded_cb, LV_EVENT_SCREEN_LOADED, NULL);
 
     s_status = pip_label(s_home, &pip_font_20, 0xB0B0B0, "");
     lv_obj_align(s_status, LV_ALIGN_TOP_MID, 0, 36);
@@ -221,12 +226,9 @@ static void build_home(void)
 
     /* Приложения — карусель в нижней половине круга: листайте влево/вправо */
     lv_obj_t *car = lv_obj_create(s_home);
+    lv_obj_remove_style_all(car);   /* без рамок и полос прокрутки темы */
     lv_obj_set_size(car, PIP_SCREEN_SIZE, 200);
     lv_obj_set_pos(car, 0, 228);
-    lv_obj_set_style_bg_opa(car, LV_OPA_TRANSP, 0);
-    lv_obj_set_style_border_width(car, 0, 0);
-    lv_obj_set_style_radius(car, 0, 0);
-    lv_obj_set_style_pad_ver(car, 0, 0);
     const int item_w = 140;
     lv_obj_set_style_pad_hor(car, (PIP_SCREEN_SIZE - item_w) / 2, 0);
     lv_obj_set_style_pad_column(car, 6, 0);
@@ -239,10 +241,8 @@ static void build_home(void)
     for (size_t i = 0; i < pip_apps_count; i++) {
         const pip_app_t *app = pip_apps[i];
         lv_obj_t *item = lv_obj_create(car);
+        lv_obj_remove_style_all(item);
         lv_obj_set_size(item, item_w, 190);
-        lv_obj_set_style_bg_opa(item, LV_OPA_TRANSP, 0);
-        lv_obj_set_style_border_width(item, 0, 0);
-        lv_obj_set_style_pad_all(item, 0, 0);
         lv_obj_remove_flag(item, LV_OBJ_FLAG_SCROLLABLE);
         lv_obj_add_flag(item, LV_OBJ_FLAG_EVENT_BUBBLE);
 
@@ -293,6 +293,24 @@ static void tick_slow(lv_timer_t *t)
     if (lv_screen_active() == s_home) update_home();
 }
 
+/* Контроллер AMOLED (CO5300) рисует только области с чётными координатами.
+ * BSP это уже делает; дублируем для надёжности — иначе на экране остаются «полосы». */
+static void round_area_cb(lv_event_t *e)
+{
+    lv_area_t *a = (lv_area_t *)lv_event_get_param(e);
+    if (!a) return;
+    a->x1 &= ~1;
+    a->y1 &= ~1;
+    a->x2 |= 1;
+    a->y2 |= 1;
+}
+
+/* После смены экрана перерисовать его целиком — никаких «хвостов» от прошлого */
+static void screen_loaded_cb(lv_event_t *e)
+{
+    lv_obj_invalidate(lv_event_get_target_obj(e));
+}
+
 void pip_os_start(void)
 {
     gpio_config_t io = {
@@ -307,6 +325,7 @@ void pip_os_start(void)
     lv_theme_t *th = lv_theme_default_init(disp, lv_color_hex(0x3D7BFD), lv_color_hex(0x00C2A8),
                                            true, &pip_font_20);
     lv_display_set_theme(disp, th);
+    lv_display_add_event_cb(disp, round_area_cb, LV_EVENT_INVALIDATE_AREA, NULL);
     build_home();
     lv_timer_create(tick_fast, 50, NULL);
     lv_timer_create(tick_slow, 1000, NULL);
