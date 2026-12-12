@@ -64,7 +64,9 @@ void app_main(void)
     if (!pip_imu_init()) ESP_LOGW(TAG, "IMU not available");
     pip_net_init();
     pip_improv_start();
+#if PIP_ENABLE_ASSISTANT
     pip_assistant_init();
+#endif
     pip_os_start();
     ESP_LOGI(TAG, "ready");
 }

@@ -16,7 +16,9 @@ extern const pip_app_t settings_app;
 extern const pip_app_t about_app;
 
 const pip_app_t *const pip_apps[] = {
+#if PIP_ENABLE_ASSISTANT
     &assistant_app,
+#endif
     &tvmouse_app,
     &remote_app,
     &maze_app,
