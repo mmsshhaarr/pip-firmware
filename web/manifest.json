@@ -1,0 +1,12 @@
+{
+  "name": "PIP OS",
+  "version": "__VERSION__",
+  "new_install_prompt_erase": true,
+  "new_install_improv_wait_time": 15,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [{ "path": "firmware/pip-os.bin", "offset": 0 }]
+    }
+  ]
+}

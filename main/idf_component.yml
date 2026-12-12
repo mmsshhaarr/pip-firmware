@@ -1,0 +1,12 @@
+## Зависимости скачиваются автоматически при сборке (ESP Component Registry)
+dependencies:
+  idf: ">=5.5.0"
+  # Официальный пакет поддержки платы от Waveshare: экран CO5300, тач CST9217, шина I2C
+  waveshare/esp32_s3_touch_amoled_1_75c:
+    version: "^3.0.0"
+  # Драйвер гироскопа/акселерометра QMI8658 от Waveshare
+  waveshare/qmi8658:
+    version: "^2.0.0"
+  lvgl/lvgl:
+    version: "9.5.0"
+    public: true

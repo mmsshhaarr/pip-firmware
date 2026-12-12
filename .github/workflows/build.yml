@@ -1,0 +1,91 @@
+# Сборка прошивки PIP OS в облаке GitHub и публикация страницы прошивки.
+#  - любой push / pull request: собрать прошивку и проверить, что всё компилируется;
+#  - push в main: дополнительно выложить прошивку + веб-прошивальщик на GitHub Pages.
+name: Build firmware
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.5.5
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py set-target esp32s3
+          idf.py build 2>&1 | tee build.log
+          exit "${PIPESTATUS[0]}"
+
+      - name: Show compiler errors
+        if: failure()
+        shell: bash
+        run: |
+          # Ошибки компилятора — в аннотации, чтобы их было видно на странице запуска
+          grep -B25 'collect2' build.log | grep -v '^\[' | sed 's/\x1b\[[0-9;]*m//g' | cut -c1-300 | tail -25 > errs.txt || true
+          grep -E 'error:' build.log | grep -v -- '-Werror' | sed 's/\x1b\[[0-9;]*m//g' | cut -c1-300 | head -15 >> errs.txt || true
+          echo "::error::$(sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g' errs.txt)"
+
+      - name: Merge into one file for the web flasher
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          mkdir -p dist
+          idf.py merge-bin -o "$PWD/dist/pip-os.bin"
+          cp build/pip_os.bin dist/pip-os-app-only.bin
+          ls -la dist
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: pip-os-firmware
+          path: dist/
+          if-no-files-found: error
+
+  pages:
+    # Публикация только из основной ветки
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: pip-os-firmware
+          path: site/firmware
+      - name: Assemble site
+        shell: bash
+        run: |
+          cp -r web/* site/
+          VERSION=$(grep -oP 'PIP_OS_VERSION\s+"\K[^"]+' main/os/pip_os.h)
+          BUILD="${VERSION}+${GITHUB_SHA::7}"
+          sed -e "s/__VERSION__/${BUILD}/" web/manifest.json > site/manifest.json
+          sed -i "s/__VERSION__/${BUILD}/g" site/index.html
+          ls -laR site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

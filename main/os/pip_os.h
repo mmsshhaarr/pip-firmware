@@ -1,0 +1,141 @@
+/*
+ * PIP OS — маленькая «операционная оболочка» для круглых часов-платы
+ * Waveshare ESP32-S3-Touch-AMOLED-1.75C.
+ *
+ * Здесь описано всё, что нужно приложению:
+ *   - структура приложения pip_app_t (как добавить свою программу);
+ *   - настройки (яркость, часовой пояс, мышь…);
+ *   - батарея/питание, Wi-Fi и время, гироскоп.
+ *
+ * Правило LVGL: функции lv_* можно вызывать только из потока LVGL
+ * (колбэки событий и lv_timer — уже там) либо под bsp_display_lock().
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+#include <stddef.h>
+#include "lvgl.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define PIP_OS_NAME     "PIP OS"
+#define PIP_OS_VERSION  "0.1.0"
+#define PIP_SCREEN_SIZE 466           /* круглый экран 466×466 */
+#define PIP_CENTER      (PIP_SCREEN_SIZE / 2)
+
+/* ---------- Шрифты (с кириллицей и значками) ---------- */
+LV_FONT_DECLARE(pip_font_20);
+LV_FONT_DECLARE(pip_font_28);
+LV_FONT_DECLARE(pip_font_clock);
+LV_FONT_DECLARE(pip_font_icons);
+
+/* Значки Font Awesome, которых нет среди стандартных LV_SYMBOL_* */
+#define PIP_SYMBOL_TV          "\xEF\x89\xAC" /* 0xF26C */
+#define PIP_SYMBOL_POINTER     "\xEF\x89\x85" /* 0xF245 */
+#define PIP_SYMBOL_SUN         "\xEF\x86\x85" /* 0xF185 */
+#define PIP_SYMBOL_MOON        "\xEF\x86\x86" /* 0xF186 */
+#define PIP_SYMBOL_INFO        "\xEF\x81\x9A" /* 0xF05A */
+#define PIP_SYMBOL_CROSSHAIRS  "\xEF\x81\x9B" /* 0xF05B */
+#define PIP_SYMBOL_UNDO        "\xEF\x83\xA2" /* 0xF0E2 */
+#define PIP_SYMBOL_CLOCK       "\xEF\x80\x97" /* 0xF017 */
+#define PIP_SYMBOL_HAND        "\xEF\x89\x9A" /* 0xF25A */
+
+/* ---------- Приложения ---------- */
+typedef struct pip_app {
+    const char *name;    /* подпись в лаунчере, по-русски */
+    const char *icon;    /* значок (символ из pip_font_icons) */
+    uint32_t    color;   /* цвет кружка-иконки, 0xRRGGBB */
+    /* Построить интерфейс на готовом экране screen (466×466, чёрный фон). */
+    void (*create)(lv_obj_t *screen);
+    /* Освободить ресурсы перед закрытием (экран удалит сама ОС). Можно NULL. */
+    void (*destroy)(void);
+    /* «Назад» (свайп вправо / кнопка BOOT). Вернуть true, если приложение
+     * обработало его само; false — ОС закроет приложение. Можно NULL. */
+    bool (*on_back)(void);
+} pip_app_t;
+
+/* Список всех приложений (apps/apps.c) */
+extern const pip_app_t *const pip_apps[];
+extern const size_t pip_apps_count;
+
+void pip_os_start(void);                 /* построить домашний экран */
+void pip_app_open(const pip_app_t *app);
+void pip_app_close(void);                /* вернуться на домашний экран */
+const pip_app_t *pip_app_current(void);
+
+/* Экран не гаснет, пока on == true (например, во время калибровки). */
+void pip_keep_awake(bool on);
+bool pip_screen_is_on(void);
+void pip_screen_wake(void);
+
+/* Помощники для круглой вёрстки */
+lv_obj_t *pip_label(lv_obj_t *parent, const lv_font_t *font, uint32_t color, const char *text);
+lv_obj_t *pip_round_button(lv_obj_t *parent, int size, uint32_t color, const char *symbol,
+                           const lv_font_t *font);
+void pip_toast(const char *text);        /* всплывающая подсказка на 2 с */
+
+/* ---------- Настройки (хранятся в NVS) ---------- */
+typedef struct {
+    uint8_t  brightness;        /* 5..100 % */
+    uint16_t screen_timeout_s;  /* 0 = никогда не гаснуть */
+    uint8_t  tz_index;          /* индекс в pip_timezones */
+    uint8_t  mouse_speed;       /* 1..10 */
+    bool     mouse_invert_x;
+    bool     mouse_invert_y;
+} pip_settings_t;
+
+typedef struct {
+    const char *label;          /* «Москва (UTC+3)» */
+    const char *posix;          /* POSIX TZ-строка */
+} pip_timezone_t;
+
+extern const pip_timezone_t pip_timezones[];
+extern const size_t pip_timezones_count;
+
+void pip_settings_load(void);
+void pip_settings_save(void);
+pip_settings_t *pip_settings(void);
+void pip_settings_apply_brightness(void);
+
+/* ---------- Питание (AXP2101) ---------- */
+typedef struct {
+    bool     ok;          /* микросхема питания ответила */
+    bool     battery;     /* аккумулятор подключён */
+    bool     charging;
+    bool     usb;         /* есть питание от USB */
+    int      percent;     /* 0..100, -1 если неизвестно */
+    uint16_t battery_mv;
+} pip_power_t;
+
+void pip_power_init(void);
+pip_power_t pip_power_get(void);
+bool pip_power_key_short_pressed(void);  /* «съедает» событие нажатия PWR */
+void pip_power_off(void);
+
+/* ---------- Сеть и время ---------- */
+void pip_net_init(void);
+bool pip_net_connected(void);
+bool pip_net_has_credentials(void);
+const char *pip_net_ssid(void);
+void pip_net_ip_str(char *buf, size_t len);
+/* Подключиться к новой сети; блокирует до timeout_ms. true — получен IP. */
+bool pip_net_connect_blocking(const char *ssid, const char *pass, int timeout_ms);
+void pip_net_forget(void);
+void pip_time_apply_tz(void);
+bool pip_time_valid(void);
+
+/* Improv Wi-Fi через USB: настройка Wi-Fi прямо со страницы прошивки */
+void pip_improv_start(void);
+
+/* ---------- Гироскоп/акселерометр QMI8658 ---------- */
+bool pip_imu_init(void);
+bool pip_imu_ok(void);
+/* acc — в g (1.0 = сила тяжести), gyro — в градусах/с. */
+bool pip_imu_read(float acc[3], float gyro[3]);
+
+#ifdef __cplusplus
+}
+#endif

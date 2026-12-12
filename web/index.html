@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PIP OS — прошивка часов</title>
+  <script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+  <style>
+    :root { color-scheme: dark; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #0b0b0f; color: #e8e8ee;
+           max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; line-height: 1.55; }
+    h1 { font-size: 2rem; margin: 0 0 4px; }
+    .sub { color: #9aa0aa; margin: 0 0 28px; }
+    .card { background: #16161d; border: 1px solid #262630; border-radius: 16px; padding: 20px 24px; margin: 18px 0; }
+    ol { padding-left: 1.3em; } li { margin: 8px 0; }
+    code, kbd { background: #24242e; border-radius: 6px; padding: 1px 6px; }
+    .install { text-align: center; padding: 28px 20px; }
+    esp-web-install-button button[slot="activate"] { font-size: 1.15rem; padding: 14px 28px; border-radius: 999px;
+      border: 0; background: #3d7bfd; color: #fff; cursor: pointer; }
+    .warn { color: #ffb347; }
+    .muted { color: #9aa0aa; font-size: .92rem; }
+  </style>
+</head>
+<body>
+  <h1>PIP OS</h1>
+  <p class="sub">Прошивка для Waveshare ESP32-S3-Touch-AMOLED-1.75C · версия <b>__VERSION__</b></p>
+
+  <div class="card install">
+    <esp-web-install-button manifest="manifest.json">
+      <button slot="activate">Прошить часы</button>
+      <span slot="unsupported" class="warn">Этот браузер не умеет работать с USB. Откройте страницу в Chrome или Edge на компьютере.</span>
+      <span slot="not-allowed" class="warn">Страница должна быть открыта по https.</span>
+    </esp-web-install-button>
+    <p class="muted">Нужен Chrome или Edge на компьютере (Windows, macOS, Linux). Ничего устанавливать не надо.</p>
+  </div>
+
+  <div class="card">
+    <h2>Как прошить</h2>
+    <ol>
+      <li>Подключите часы к компьютеру кабелем USB-C (кабель должен передавать данные, не только заряжать).</li>
+      <li>Нажмите синюю кнопку <b>«Прошить часы»</b> выше.</li>
+      <li>В окне браузера выберите устройство вида <code>USB JTAG/serial debug unit</code> (или <code>ESP32-S3</code>) и нажмите «Подключиться».</li>
+      <li>Нажмите <b>INSTALL PIP OS</b>. На вопрос про стирание (<i>Erase device</i>) в первый раз ответьте «да» и подтвердите.</li>
+      <li>Подождите 1–2 минуты, пока идёт запись. Часы перезагрузятся сами.</li>
+      <li>Когда страница предложит <b>Connect to Wi-Fi</b>, выберите свою сеть и введите пароль — часы будут сами брать точное время из интернета. Этот шаг можно пропустить.</li>
+    </ol>
+    <p><b>Если часы не находятся</b> или запись обрывается: отключите кабель, зажмите на часах кнопку <kbd>BOOT</kbd>, подключите кабель и отпустите кнопку. Затем повторите с шага 2.
+      После прошивки нажмите кнопку сброса или переподключите кабель.</p>
+  </div>
+
+  <div class="card">
+    <h2>ТВ-мышь для Samsung</h2>
+    <ol>
+      <li>На часах откройте <b>ТВ-мышь</b> — часы станут видны по Bluetooth как <code>PIP Mouse</code>.</li>
+      <li>На телевизоре: <i>Настройки → Подключение → Диспетчер внешних устройств → Диспетчер устройств ввода → Список устройств Bluetooth</i> и выберите <code>PIP Mouse</code>. (Названия пунктов зависят от модели и года ТВ.)</li>
+      <li>Держите часы неподвижно 1 секунду — идёт калибровка гироскопа.</li>
+      <li>Поворачивайте руку — курсор двигается. <b>Тап</b> по кругу — клик, <b>свайп</b> — прокрутка, <b>долгое нажатие</b> — перетаскивание.</li>
+      <li>Кнопки на экране: громкость −/+, «Назад», «Домой», пауза курсора. Выход в меню часов — кнопка <kbd>BOOT</kbd>.</li>
+      <li>Если курсор едет не в ту сторону — включите «Инверсия X/Y» в <b>Настройках</b> часов.</li>
+    </ol>
+  </div>
+
+  <p class="muted">Исходный код: <a href="https://github.com/mmsshhaarr/pip-firmware" style="color:#8ab4f8">github.com/mmsshhaarr/pip-firmware</a></p>
+</body>
+</html>
