@@ -11,6 +11,10 @@ extern const pip_app_t tvmouse_app;
 extern const pip_app_t remote_app;
 extern const pip_app_t maze_app;
 extern const pip_app_t ttt_app;
+extern const pip_app_t snake_app;
+extern const pip_app_t pong_app;
+extern const pip_app_t reaction_app;
+extern const pip_app_t simon_app;
 extern const pip_app_t level_app;
 extern const pip_app_t settings_app;
 extern const pip_app_t about_app;
@@ -23,6 +27,10 @@ const pip_app_t *const pip_apps[] = {
     &remote_app,
     &maze_app,
     &ttt_app,
+    &snake_app,
+    &pong_app,
+    &reaction_app,
+    &simon_app,
     &level_app,
     &settings_app,
     &about_app,

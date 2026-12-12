@@ -3,6 +3,7 @@
  * приложений, жесты, кнопки, автоматическое выключение экрана.
  */
 #include <time.h>
+#include <stdio.h>
 #include <string.h>
 #include <math.h>
 #include "freertos/FreeRTOS.h"
@@ -217,10 +218,110 @@ static const pip_emotion_t k_tap_reactions[] = {
 };
 static int s_demo_emotion = -1;
 
+static void face_mood(void);
+static void care_refresh(void);
+
+/* Касание глаз — погладить PIP (спящего — разбудить) */
 static void face_click_cb(lv_event_t *e)
 {
-    size_t n = sizeof(k_tap_reactions) / sizeof(k_tap_reactions[0]);
-    pip_face_react(k_tap_reactions[lv_rand(0, n - 1)], 2500);
+    bool was_sleeping = pip_pet_sleeping();
+    const char *say = NULL;
+    pip_emotion_t r = pip_pet_do(PIP_PET_STROKE, &say);
+    if (!was_sleeping) {
+        size_t n = sizeof(k_tap_reactions) / sizeof(k_tap_reactions[0]);
+        r = k_tap_reactions[lv_rand(0, n - 1)];
+    }
+    pip_face_react(r, 2500);
+    if (say) pip_toast(say);
+    face_mood();
+    care_refresh();
+}
+
+/* ---- Уход за PIP: панель снизу (смахнуть глаза вверх) ---- */
+static lv_obj_t *s_care, *s_care_bar[PIP_PET_STAT_COUNT], *s_care_sleep_lbl, *s_care_say;
+static uint32_t s_care_hide_at;
+
+static void care_refresh(void)
+{
+    if (!s_care || lv_obj_has_flag(s_care, LV_OBJ_FLAG_HIDDEN)) return;
+    for (int i = 0; i < PIP_PET_STAT_COUNT; i++)
+        lv_bar_set_value(s_care_bar[i], (int)pip_pet_stat((pip_pet_stat_t)i), LV_ANIM_OFF);
+    const char *t = pip_pet_sleeping() ? "Встать" : "Сон";
+    if (strcmp(lv_label_get_text(s_care_sleep_lbl), t) != 0) lv_label_set_text(s_care_sleep_lbl, t);
+}
+
+static void care_show(bool show)
+{
+    if (show) {
+        lv_obj_remove_flag(s_care, LV_OBJ_FLAG_HIDDEN);
+        lv_label_set_text(s_care_say, "");
+        s_care_hide_at = lv_tick_get() + 10000;
+        care_refresh();
+    } else {
+        lv_obj_add_flag(s_care, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
+static void care_btn_cb(lv_event_t *e)
+{
+    pip_pet_action_t a = (pip_pet_action_t)(uintptr_t)lv_event_get_user_data(e);
+    const char *say = NULL;
+    pip_emotion_t r = pip_pet_do(a, &say);
+    pip_face_react(r, 2500);
+    lv_label_set_text(s_care_say, say ? say : "");
+    s_care_hide_at = lv_tick_get() + 10000;
+    face_mood();
+    care_refresh();
+}
+
+static void face_tile_gesture_cb(lv_event_t *e)
+{
+    lv_indev_t *in = lv_indev_active();
+    if (!in) return;
+    lv_dir_t d = lv_indev_get_gesture_dir(in);
+    if (d == LV_DIR_TOP) care_show(true);
+    else if (d == LV_DIR_BOTTOM) care_show(false);
+}
+
+static lv_obj_t *care_button(lv_obj_t *parent, int x, uint32_t color, const char *text, pip_pet_action_t a)
+{
+    lv_obj_t *b = pip_round_button(parent, 72, color, text, &pip_font_20);
+    lv_obj_align(b, LV_ALIGN_TOP_MID, x, 66);
+    lv_obj_add_event_cb(b, care_btn_cb, LV_EVENT_CLICKED, (void *)(uintptr_t)a);
+    return b;
+}
+
+static void care_build(lv_obj_t *tile)
+{
+    static const char *const names[PIP_PET_STAT_COUNT] = {"Еда", "Радость", "Бодрость"};
+    static const uint32_t colors[PIP_PET_STAT_COUNT] = {0xFF9F0A, 0xFF3D7F, 0x30D158};
+    s_care = lv_obj_create(tile);
+    lv_obj_remove_style_all(s_care);
+    lv_obj_set_size(s_care, PIP_SCREEN_SIZE, 196);
+    lv_obj_align(s_care, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_set_style_bg_color(s_care, lv_color_hex(0x111114), 0);
+    lv_obj_set_style_bg_opa(s_care, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(s_care, 40, 0);
+    lv_obj_remove_flag(s_care, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(s_care, LV_OBJ_FLAG_CLICKABLE);   /* касания мимо кнопок не гладят глаза */
+    for (int i = 0; i < PIP_PET_STAT_COUNT; i++) {
+        int x = (i - 1) * 104;
+        lv_obj_t *l = pip_label(s_care, &pip_font_20, 0x9A9AA0, names[i]);
+        lv_obj_align(l, LV_ALIGN_TOP_MID, x, 12);
+        s_care_bar[i] = lv_bar_create(s_care);
+        lv_obj_set_size(s_care_bar[i], 84, 10);
+        lv_obj_align(s_care_bar[i], LV_ALIGN_TOP_MID, x, 42);
+        lv_bar_set_range(s_care_bar[i], 0, 100);
+        lv_obj_set_style_bg_color(s_care_bar[i], lv_color_hex(0x2A2A30), LV_PART_MAIN);
+        lv_obj_set_style_bg_color(s_care_bar[i], lv_color_hex(colors[i]), LV_PART_INDICATOR);
+    }
+    care_button(s_care, -94, 0xC26A00, "Еда", PIP_PET_FEED);
+    care_button(s_care, 0, 0xB0245A, "Игра", PIP_PET_PLAY);
+    lv_obj_t *sb = care_button(s_care, 94, 0x3A3AA0, "Сон", PIP_PET_SLEEP);
+    s_care_sleep_lbl = lv_obj_get_child(sb, 0);
+    s_care_say = pip_label(s_care, &pip_font_20, 0xFFFFFF, "");
+    lv_obj_align(s_care_say, LV_ALIGN_TOP_MID, 0, 146);
+    lv_obj_add_flag(s_care, LV_OBJ_FLAG_HIDDEN);
 }
 
 static void face_demo_emotion(void)
@@ -242,6 +343,7 @@ static uint32_t s_ai_shown_at;   /* когда показали ответ — �
 
 static void face_long_cb(lv_event_t *e)
 {
+    if (pip_pet_sleeping()) pip_pet_do(PIP_PET_SLEEP, NULL);   /* заговорили — проснулся */
     if (!pip_assistant_configured()) {
         face_demo_emotion();
         if (PIP_ENABLE_ASSISTANT && !s_ai_told) {
@@ -330,6 +432,7 @@ static void ai_update(void)
         s_ai_shown_at = lv_tick_get();
         ai_show_box(true);
         pip_face_react(emo, st == PIP_AS_ERROR ? 4000 : 10000);
+        if (st == PIP_AS_ANSWER) pip_pet_do(PIP_PET_TALK, NULL);   /* поговорили — веселее */
         /* время на чтение: 20 с + 60 мс на символ, не больше 2 минут */
         uint32_t ms = 20000 + strlen(text) * 60;
         if (ms > 120000) ms = 120000;
@@ -348,22 +451,31 @@ static void face_sensors(void)
      * Зрачки «скатываются» в сторону наклона. */
     pip_face_look(a[1] * 1.8f, a[0] * 1.8f);
     float g = sqrtf(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
-    if (fabsf(g - 1.0f) > 0.9f) pip_face_react(PIP_EMO_DIZZY, 2500);   /* потрясли */
+    static uint32_t s_shaken_at;
+    if (fabsf(g - 1.0f) > 0.9f && lv_tick_elaps(s_shaken_at) > 3000) {   /* потрясли */
+        s_shaken_at = lv_tick_get();
+        pip_face_react(pip_pet_do(PIP_PET_SHAKE, NULL), 2500);
+    }
 }
 
+/* Настроение глаз = самочувствие питомца (+ батарея). Если PIP чего-то хочет,
+ * вместо даты написано, чего именно. */
 static void face_mood(void)
 {
     pip_power_t p = pip_power_get();
-    pip_emotion_t mood = PIP_EMO_NEUTRAL;
-    if (pip_time_valid()) {
-        time_t now = time(NULL);
-        struct tm tm;
-        localtime_r(&now, &tm);
-        if (tm.tm_hour >= 23 || tm.tm_hour < 7) mood = PIP_EMO_SLEEPY;
-    }
-    if (p.charging) mood = PIP_EMO_HAPPY;
-    else if (p.battery && p.percent >= 0 && p.percent < 15) mood = PIP_EMO_SAD;
+    const char *status = NULL;
+    pip_emotion_t mood = pip_pet_mood(&status);
+    if (p.battery && !p.charging && p.percent >= 0 && p.percent < 15) mood = PIP_EMO_SAD;
+    else if (p.charging && mood == PIP_EMO_NEUTRAL) mood = PIP_EMO_HAPPY;
     pip_face_set_mood(mood);
+    if (status) {
+        char buf[64];
+        snprintf(buf, sizeof(buf), "%s  " LV_SYMBOL_UP, status);
+        lv_label_set_text(s_date, buf);
+        lv_obj_set_style_text_color(s_date, lv_color_hex(0xFF9F0A), 0);
+    } else {
+        lv_obj_set_style_text_color(s_date, lv_color_hex(0x8AB4F8), 0);
+    }
 }
 
 static lv_obj_t *s_tiles;
@@ -429,6 +541,11 @@ static void build_home(void)
     lv_obj_set_style_bg_color(s_ai_bar, lv_color_hex(0x5E5CE6), LV_PART_INDICATOR);
     lv_obj_add_flag(s_ai_bar, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(s_ai_box, LV_OBJ_FLAG_HIDDEN);
+
+    /* Уход за PIP-тамагочи: смахнуть глаза вверх */
+    pip_pet_init();
+    care_build(s_tile_face);
+    lv_obj_add_event_cb(s_tile_face, face_tile_gesture_cb, LV_EVENT_GESTURE, NULL);
 
     /* ---- экран 2: сетка приложений ---- */
     lv_obj_t *title = pip_label(t_apps, &pip_font_20, 0x9A9AA0, "Приложения");
@@ -497,9 +614,23 @@ static void tick_fast(lv_timer_t *t)
 
 static void tick_slow(lv_timer_t *t)
 {
+    pip_pet_update();
     if (lv_screen_active() == s_home) {
         update_home();
         face_mood();
+        care_refresh();
+        if (s_care_hide_at && lv_tick_elaps(s_care_hide_at) < 0x80000000U) {
+            s_care_hide_at = 0;
+            care_show(false);
+        }
+        static bool s_hint_done;
+        if (!s_hint_done && s_screen_on) {
+            s_hint_done = true;
+            if (!pip_store_get("pet_hint", 0)) {
+                pip_store_set("pet_hint", 1);
+                pip_toast("PIP теперь живой: смахни глаза вверх, чтобы покормить и поиграть");
+            }
+        }
     }
 }
 

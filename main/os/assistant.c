@@ -59,7 +59,9 @@ static const char *k_system_prompt =
     "Пример: «[happy] Привет! Чем помочь?». У тебя нет доступа к интернету, "
     "календарю и другим устройствам; если просят то, чего ты не умеешь, честно "
     "и коротко скажи об этом. Текущие дата и время указаны в квадратных скобках "
-    "в начале сообщения пользователя.";
+    "в начале сообщения пользователя. Ты ещё и тамагочи: в тех же скобках — твоё "
+    "самочувствие (сытость, радость, бодрость в процентах). Если что-то из этого "
+    "низкое, можешь коротко и мило попросить покормить, поиграть или дать поспать.";
 
 static const struct { const char *tag; pip_emotion_t emo; } k_tags[] = {
     {"neutral", PIP_EMO_NEUTRAL}, {"happy", PIP_EMO_HAPPY}, {"joy", PIP_EMO_JOY},
@@ -416,7 +418,7 @@ static void ask_claude(const char *question)
 
     /* Время — в сообщении пользователя, а не в system: так начало разговора
      * не меняется, и история остаётся «только дописываемой». */
-    char when[64] = "";
+    char when[160] = "";
     if (pip_time_valid()) {
         static const char *const wd[] = {"воскресенье", "понедельник", "вторник", "среда",
                                          "четверг", "пятница", "суббота"};
@@ -426,6 +428,11 @@ static void ask_claude(const char *question)
         snprintf(when, sizeof(when), "[%02d.%02d.%04d %s %02d:%02d] ", tm.tm_mday, tm.tm_mon + 1,
                  tm.tm_year + 1900, wd[tm.tm_wday], tm.tm_hour, tm.tm_min);
     }
+    /* самочувствие PIP-тамагочи (чтение чисел из другой задачи — безвредно) */
+    size_t wl = strlen(when);
+    snprintf(when + wl, sizeof(when) - wl, "[сытость %d%%, радость %d%%, бодрость %d%%%s] ",
+             (int)pip_pet_stat(PIP_PET_FOOD), (int)pip_pet_stat(PIP_PET_FUN),
+             (int)pip_pet_stat(PIP_PET_ENERGY), pip_pet_sleeping() ? ", спал" : "");
     char *utext = malloc(strlen(when) + strlen(question) + 1);
     if (!utext) { set_state(PIP_AS_ERROR, "Не хватает памяти.", PIP_EMO_DIZZY); return; }
     strcpy(utext, when);
