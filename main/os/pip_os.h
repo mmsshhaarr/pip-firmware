@@ -22,7 +22,7 @@ extern "C" {
 #endif
 
 #define PIP_OS_NAME     "PIP OS"
-#define PIP_OS_VERSION  "0.2.0"
+#define PIP_OS_VERSION  "0.3.0"
 #define PIP_SCREEN_SIZE 466           /* круглый экран 466×466 */
 #define PIP_CENTER      (PIP_SCREEN_SIZE / 2)
 
@@ -52,6 +52,7 @@ LV_FONT_DECLARE(pip_font_hands);   /* камень/бумага/ножницы/�
 #define PIP_SYMBOL_ARROWS      "\xEF\x82\xB2" /* 0xF0B2 */
 #define PIP_SYMBOL_GAMEPAD     "\xEF\x84\x9B" /* 0xF11B */
 #define PIP_SYMBOL_HEART       "\xEF\x80\x84" /* 0xF004 */
+#define PIP_SYMBOL_MIC         "\xEF\x84\xB0" /* 0xF130 */
 
 /* ---------- Приложения ---------- */
 typedef struct pip_app {
@@ -100,6 +101,30 @@ void pip_face_set_mood(pip_emotion_t e);           /* постоянное на�
 void pip_face_react(pip_emotion_t e, uint32_t ms); /* эмоция на время, потом обратно */
 void pip_face_look(float x, float y);              /* −1..1, куда смотрят зрачки */
 const char *pip_emotion_name(pip_emotion_t e);
+
+/* ---------- Голосовой помощник (os/assistant.c) ----------
+ * Держите глаза на главном экране → запись → Groq Whisper (текст) → Claude (ответ). */
+typedef enum {
+    PIP_AS_IDLE, PIP_AS_LISTENING, PIP_AS_THINKING, PIP_AS_ANSWER, PIP_AS_ERROR,
+} pip_assistant_state_t;
+typedef enum { PIP_AI_KEY_CLAUDE, PIP_AI_KEY_GROQ } pip_ai_key_t;
+
+void pip_assistant_init(void);
+bool pip_assistant_configured(void);                 /* оба ключа заданы */
+bool pip_assistant_has_key(pip_ai_key_t which);
+void pip_assistant_key_hint(pip_ai_key_t which, char *buf, size_t n); /* «задан (…abcd)» */
+bool pip_assistant_set_key(pip_ai_key_t which, const char *key);      /* "" — удалить */
+void pip_assistant_listen_start(void);
+void pip_assistant_listen_stop(void);
+void pip_assistant_dismiss(void);                    /* скрыть ответ/ошибку */
+/* seq растёт при каждой смене состояния — по нему видно, что пора обновить экран */
+pip_assistant_state_t pip_assistant_state(uint32_t *seq);
+int  pip_assistant_level(void);                      /* громкость 0..100 во время записи */
+void pip_assistant_result(char *text, size_t n, pip_emotion_t *emo);
+/* Страница настройки ключей по Wi-Fi (http://<IP часов>/) */
+void pip_assistant_web_start(void);
+void pip_assistant_web_stop(void);
+uint32_t pip_assistant_web_saves(void);              /* сколько раз сохраняли */
 
 /* ---------- Настройки (хранятся в NVS) ---------- */
 typedef struct {
