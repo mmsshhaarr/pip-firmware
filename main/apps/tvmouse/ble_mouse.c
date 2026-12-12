@@ -8,6 +8,7 @@
 #include "freertos/task.h"
 #include "freertos/queue.h"
 #include "esp_log.h"
+#include "esp_heap_caps.h"
 #include "esp_bt.h"
 #include "esp_bt_main.h"
 #include "esp_bt_defs.h"
@@ -238,6 +239,10 @@ void ble_mouse_start(void)
 {
     if (s_started) return;
     esp_err_t err;
+    ESP_LOGI(TAG, "bt start: internal free %u (largest %u), dma free %u",
+             (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+             (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
+             (unsigned)heap_caps_get_free_size(MALLOC_CAP_DMA));
     esp_bt_controller_mem_release(ESP_BT_MODE_CLASSIC_BT);
     esp_bt_controller_config_t bt_cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
     if ((err = esp_bt_controller_init(&bt_cfg)) != ESP_OK ||
@@ -260,6 +265,7 @@ void ble_mouse_start(void)
     s_queue = xQueueCreate(16, sizeof(hid_ev_t));
     xTaskCreate(hid_tx_task, "hid_tx", 4096, NULL, 6, NULL);
     s_started = true;
+    ESP_LOGI(TAG, "bt started: internal free %u", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
 }
 
 bool ble_mouse_started(void)
