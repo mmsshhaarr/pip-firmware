@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/queue.h"
 #include "esp_log.h"
 #include "esp_bt.h"
 #include "esp_bt_main.h"
@@ -87,6 +88,16 @@ static esp_hidd_dev_t *s_dev;
 static volatile bool s_started;
 static volatile bool s_connected;
 static uint8_t s_buttons;
+typedef enum { EV_BUTTONS, EV_CLICK, EV_CONSUMER } hid_ev_type_t;
+typedef struct {
+    hid_ev_type_t type;
+    uint16_t value;
+} hid_ev_t;
+
+static QueueHandle_t s_queue;
+static void hid_tx_task(void *arg);
+static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
+static int s_pend_dx, s_pend_dy, s_pend_wheel;   /* движение, ждущее отправки */
 
 static esp_ble_adv_params_t s_adv_params = {
     .adv_int_min = 0x20,
@@ -144,6 +155,9 @@ static void hidd_cb(void *handler_args, esp_event_base_t base, int32_t id, void 
         ESP_LOGI(TAG, "disconnected");
         s_connected = false;
         s_buttons = 0;
+        taskENTER_CRITICAL(&s_mux);
+        s_pend_dx = s_pend_dy = s_pend_wheel = 0;
+        taskEXIT_CRITICAL(&s_mux);
         adv_start();
         break;
     default:
@@ -207,6 +221,8 @@ void ble_mouse_start(void)
         ESP_LOGE(TAG, "hid init failed: %s", esp_err_to_name(err));
         return;
     }
+    s_queue = xQueueCreate(16, sizeof(hid_ev_t));
+    xTaskCreate(hid_tx_task, "hid_tx", 4096, NULL, 6, NULL);
     s_started = true;
 }
 
@@ -220,39 +236,102 @@ bool ble_mouse_connected(void)
     return s_connected;
 }
 
-static void send_mouse(int8_t dx, int8_t dy, int8_t wheel)
+/* ------------------------------------------------------------------
+ * Отправка отчётов. Все вызовы Bluetooth делает ОДИН поток hid_tx:
+ * если телевизор принимает данные медленно, ждёт только он, а экран
+ * (поток LVGL) и гироскоп никогда не блокируются.
+ * ------------------------------------------------------------------ */
+
+#define TX_PERIOD_MS 15   /* не чаще ~66 отчётов движения в секунду */
+
+static void send_mouse_report(int8_t dx, int8_t dy, int8_t wheel)
 {
-    if (!s_connected) return;
     uint8_t r[4] = {s_buttons, (uint8_t)dx, (uint8_t)dy, (uint8_t)wheel};
     esp_hidd_dev_input_set(s_dev, 0, RID_MOUSE, r, sizeof(r));
 }
 
+static void send_consumer_report(uint16_t usage)
+{
+    uint8_t r[2] = {usage & 0xFF, usage >> 8};
+    esp_hidd_dev_input_set(s_dev, 0, RID_CONSUMER, r, sizeof(r));
+}
+
+static int clamp127(int v)
+{
+    return v > 127 ? 127 : (v < -127 ? -127 : v);
+}
+
+static void hid_tx_task(void *arg)
+{
+    hid_ev_t ev;
+    for (;;) {
+        if (xQueueReceive(s_queue, &ev, pdMS_TO_TICKS(TX_PERIOD_MS)) == pdTRUE) {
+            if (!s_connected) continue;
+            switch (ev.type) {
+            case EV_BUTTONS:
+                s_buttons = (uint8_t)ev.value;
+                send_mouse_report(0, 0, 0);
+                break;
+            case EV_CLICK:
+                s_buttons |= (uint8_t)ev.value;
+                send_mouse_report(0, 0, 0);
+                vTaskDelay(pdMS_TO_TICKS(25));
+                s_buttons &= ~(uint8_t)ev.value;
+                send_mouse_report(0, 0, 0);
+                break;
+            case EV_CONSUMER:
+                send_consumer_report(ev.value);
+                vTaskDelay(pdMS_TO_TICKS(40));
+                send_consumer_report(0);
+                break;
+            }
+            continue;
+        }
+        /* накопленное движение — одним отчётом */
+        int dx, dy, wh;
+        taskENTER_CRITICAL(&s_mux);
+        dx = clamp127(s_pend_dx);
+        dy = clamp127(s_pend_dy);
+        wh = clamp127(s_pend_wheel);
+        s_pend_dx -= dx;
+        s_pend_dy -= dy;
+        s_pend_wheel -= wh;
+        taskEXIT_CRITICAL(&s_mux);
+        if ((dx || dy || wh) && s_connected) send_mouse_report(dx, dy, wh);
+    }
+}
+
+static void post(hid_ev_type_t type, uint16_t value)
+{
+    if (!s_queue || !s_connected) return;
+    hid_ev_t ev = {.type = type, .value = value};
+    xQueueSend(s_queue, &ev, 0);   /* без ожидания: при переполнении событие теряется */
+}
+
 void ble_mouse_move(int8_t dx, int8_t dy, int8_t wheel)
 {
-    send_mouse(dx, dy, wheel);
+    if (!s_connected) return;
+    taskENTER_CRITICAL(&s_mux);
+    /* не копим бесконечно, если ТВ не успевает */
+    if (s_pend_dx > -400 && s_pend_dx < 400) s_pend_dx += dx;
+    if (s_pend_dy > -400 && s_pend_dy < 400) s_pend_dy += dy;
+    s_pend_wheel += wheel;
+    taskEXIT_CRITICAL(&s_mux);
 }
 
 void ble_mouse_buttons(uint8_t buttons)
 {
-    s_buttons = buttons;
-    send_mouse(0, 0, 0);
+    post(EV_BUTTONS, buttons);
 }
 
 void ble_mouse_click(uint8_t button)
 {
-    ble_mouse_buttons(s_buttons | button);
-    vTaskDelay(pdMS_TO_TICKS(20));
-    ble_mouse_buttons(s_buttons & ~button);
+    post(EV_CLICK, button);
 }
 
 void ble_mouse_consumer(uint16_t usage)
 {
-    if (!s_connected) return;
-    uint8_t r[2] = {usage & 0xFF, usage >> 8};
-    esp_hidd_dev_input_set(s_dev, 0, RID_CONSUMER, r, sizeof(r));
-    vTaskDelay(pdMS_TO_TICKS(30));
-    uint8_t z[2] = {0, 0};
-    esp_hidd_dev_input_set(s_dev, 0, RID_CONSUMER, z, sizeof(z));
+    post(EV_CONSUMER, usage);
 }
 
 void ble_mouse_forget_all(void)

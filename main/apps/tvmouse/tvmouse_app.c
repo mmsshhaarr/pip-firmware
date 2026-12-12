@@ -28,6 +28,7 @@ static volatile bool s_task_alive;
 static volatile bool s_touching;     /* палец на круге — курсор стоит */
 static volatile bool s_paused;       /* пауза курсора кнопкой */
 static volatile bool s_calibrating;
+static volatile bool s_recenter = true;  /* запомнить текущее положение как «центр» */
 
 /* ---------- UI ---------- */
 static lv_obj_t *s_status;
@@ -51,6 +52,7 @@ static bool s_dragging;
 #define LOOP_MS        10
 #define DEADZONE_DPS   1.5f
 #define STILL_DPS      3.0f
+#define TILT_DEADZONE_DEG 3.0f
 
 static float apply_deadzone(float v)
 {
@@ -64,6 +66,7 @@ static void motion_task(void *arg)
     float bias[3] = {0, 0, 0};
     float g[3] = {0, 0, 1};
     float acc_x = 0, acc_y = 0;
+    float g0[3] = {0, 0, 1};
 
     /* 1) Калибровка нуля гироскопа: ~1 с, часы лучше не трогать */
     s_calibrating = true;
@@ -103,28 +106,57 @@ static void motion_task(void *arg)
             for (int k = 0; k < 3; k++) bias[k] += 0.01f * w[k];
         }
 
-        /* поворот вокруг вертикали (рыскание) и наклон вокруг оси X платы */
+        /* Оси датчика относительно экрана (как в примере Waveshare 04_Immersive_block):
+         * ось X датчика смотрит к верхнему краю экрана, ось Y — к левому.
+         * R — «вправо по экрану» в координатах датчика = (0, -1, 0). */
+        /* поворот вокруг вертикали (рыскание) и наклон вокруг оси «вправо» */
         float yaw = (w[0] * g[0] + w[1] * g[1] + w[2] * g[2]) / gn;
-        float pitch = w[0];
+        float pitch = -w[1];   /* ω · R */
+        float gu[3] = {g[0] / gn, g[1] / gn, g[2] / gn};
+
+        if (s_recenter) {               /* запомнить «нулевое» положение для режима наклона */
+            for (int k = 0; k < 3; k++) g0[k] = gu[k];
+            s_recenter = false;
+        }
 
         if (s_touching || s_paused || !ble_mouse_connected()) {
             acc_x = acc_y = 0;
             continue;
         }
 
-        yaw = apply_deadzone(yaw);
-        pitch = apply_deadzone(pitch);
-
         const pip_settings_t *st = pip_settings();
-        float k = 5.0f * st->mouse_speed;          /* пикселей на градус */
-        float speed = sqrtf(yaw * yaw + pitch * pitch);
-        float accel = 0.6f + fminf(speed / 150.0f, 1.0f);  /* медленно — точно, быстро — далеко */
-        float dt = LOOP_MS / 1000.0f;
-
-        /* Знаки подобраны «на бумаге» — если курсор едет наоборот,
-         * включите «Инверсия X/Y» в Настройках. */
-        float dx = -yaw * dt * k * accel;
-        float dy = -pitch * dt * k * accel;
+        float dx, dy;
+        if (st->mouse_mode == 1) {
+            /* ---- Наклон: как джойстик. Чем сильнее наклон от исходного
+             * положения, тем быстрее едет курсор. Руку поднимать не нужно. ---- */
+            /* вектор поворота от g0 к текущей «вертикали» (малые углы) */
+            float v[3] = {g0[1] * gu[2] - g0[2] * gu[1],
+                          g0[2] * gu[0] - g0[0] * gu[2],
+                          g0[0] * gu[1] - g0[1] * gu[0]};
+            /* наклон вокруг оси R (вверх-вниз) и вокруг оси R × g0 (влево-вправо) */
+            float ax_[3] = {-g0[2], 0.0f, g0[0]};
+            float an2 = sqrtf(ax_[0] * ax_[0] + ax_[2] * ax_[2]);
+            float horiz = an2 > 0.3f ? -(v[0] * ax_[0] + v[2] * ax_[2]) / an2 : 0.0f;
+            float vert = v[1];     /* −(v · R) */
+            float hx = asinf(fmaxf(-1.0f, fminf(1.0f, horiz))) * 57.3f;
+            float vy = asinf(fmaxf(-1.0f, fminf(1.0f, vert))) * 57.3f;
+            float kt = 0.1f * st->mouse_speed;
+            float tx = fabsf(hx) > TILT_DEADZONE_DEG ? powf(fabsf(hx) - TILT_DEADZONE_DEG, 1.3f) : 0.0f;
+            float ty = fabsf(vy) > TILT_DEADZONE_DEG ? powf(fabsf(vy) - TILT_DEADZONE_DEG, 1.3f) : 0.0f;
+            dx = (hx > 0 ? tx : -tx) * kt;
+            dy = (vy > 0 ? ty : -ty) * kt;
+        } else {
+            /* ---- Поворот руки (гироскоп) ---- */
+            yaw = apply_deadzone(yaw);
+            pitch = apply_deadzone(pitch);
+            float k = 5.0f * st->mouse_speed;          /* пикселей на градус */
+            float speed = sqrtf(yaw * yaw + pitch * pitch);
+            float accel = 0.6f + fminf(speed / 150.0f, 1.0f);  /* медленно — точно, быстро — далеко */
+            float dt = LOOP_MS / 1000.0f;
+            /* опускаете верхний край — курсор вниз */
+            dx = -yaw * dt * k * accel;
+            dy = -pitch * dt * k * accel;
+        }
         if (st->mouse_invert_x) dx = -dx;
         if (st->mouse_invert_y) dy = -dy;
 
@@ -218,9 +250,27 @@ static void consumer_cb(lv_event_t *e)
     ble_mouse_consumer(usage);
 }
 
+static lv_obj_t *s_mode_label;
+
+static void update_mode_label(void)
+{
+    lv_label_set_text(s_mode_label, pip_settings()->mouse_mode == 1 ? PIP_SYMBOL_CROSSHAIRS " Наклон"
+                                                                    : PIP_SYMBOL_HAND " Поворот");
+}
+
+static void mode_cb(lv_event_t *e)
+{
+    pip_settings_t *st = pip_settings();
+    st->mouse_mode = st->mouse_mode ? 0 : 1;
+    pip_settings_save();
+    s_recenter = true;
+    update_mode_label();
+}
+
 static void pause_cb(lv_event_t *e)
 {
     s_paused = !s_paused;
+    if (!s_paused) s_recenter = true;
     lv_obj_set_style_bg_color(s_pause_btn, lv_color_hex(s_paused ? 0xC77700 : 0x2A2A2A), 0);
 }
 
@@ -247,7 +297,7 @@ static void ui_tick(lv_timer_t *t)
         lv_label_set_text(s_status, LV_SYMBOL_BLUETOOTH " Подключено к ТВ");
         if (s_calibrating) lv_label_set_text(s_pad_label, "Калибровка…\nне двигайте часы");
         else if (s_paused) lv_label_set_text(s_pad_label, "Курсор на паузе");
-        else lv_label_set_text(s_pad_label, PIP_SYMBOL_HAND "\nТап — клик\nСвайп — прокрутка\nДолго — перетащить");
+        else lv_label_set_text(s_pad_label, "Тап — клик\nСвайп — прокрутка\nДолго — перетащить");
     } else {
         lv_obj_set_style_text_color(s_status, lv_color_hex(0xFF9F0A), 0);
         lv_label_set_text(s_status, LV_SYMBOL_BLUETOOTH " Ждём телевизор…");
@@ -266,12 +316,23 @@ static void tvmouse_create(lv_obj_t *scr)
     pip_keep_awake(true);   /* экран не гаснет, пока открыта мышь */
 
     s_status = pip_label(scr, &pip_font_20, 0xFF9F0A, "");
-    lv_obj_align(s_status, LV_ALIGN_TOP_MID, 0, 34);
+    lv_obj_align(s_status, LV_ALIGN_TOP_MID, 0, 28);
+
+    /* Переключатель режима: «Поворот» руки или «Наклон» (джойстик) */
+    lv_obj_t *mb = lv_button_create(scr);
+    lv_obj_set_size(mb, 170, 42);
+    lv_obj_align(mb, LV_ALIGN_TOP_MID, 0, 60);
+    lv_obj_set_style_radius(mb, 21, 0);
+    lv_obj_set_style_bg_color(mb, lv_color_hex(0x2A2A2A), 0);
+    lv_obj_add_event_cb(mb, mode_cb, LV_EVENT_CLICKED, NULL);
+    s_mode_label = pip_label(mb, &pip_font_20, 0xFFFFFF, "");
+    lv_obj_center(s_mode_label);
+    update_mode_label();
 
     /* Большой сенсорный круг в центре */
     s_pad = lv_obj_create(scr);
-    lv_obj_set_size(s_pad, 250, 250);
-    lv_obj_align(s_pad, LV_ALIGN_CENTER, 0, -18);
+    lv_obj_set_size(s_pad, 236, 236);
+    lv_obj_align(s_pad, LV_ALIGN_CENTER, 0, -4);
     lv_obj_set_style_radius(s_pad, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(s_pad, lv_color_hex(0x1C1C1E), 0);
     lv_obj_set_style_border_color(s_pad, lv_color_hex(0x3D7BFD), 0);
@@ -297,6 +358,7 @@ static void tvmouse_create(lv_obj_t *scr)
 
     s_paused = false;
     s_touching = false;
+    s_recenter = true;
     s_running = true;
     s_task_alive = true;
     if (xTaskCreate(motion_task, "air_mouse", 4096, NULL, 5, NULL) != pdPASS) {

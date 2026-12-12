@@ -22,7 +22,7 @@ extern "C" {
 #endif
 
 #define PIP_OS_NAME     "PIP OS"
-#define PIP_OS_VERSION  "0.1.0"
+#define PIP_OS_VERSION  "0.1.1"
 #define PIP_SCREEN_SIZE 466           /* круглый экран 466×466 */
 #define PIP_CENTER      (PIP_SCREEN_SIZE / 2)
 
@@ -85,6 +85,7 @@ typedef struct {
     uint8_t  mouse_speed;       /* 1..10 */
     bool     mouse_invert_x;
     bool     mouse_invert_y;
+    uint8_t  mouse_mode;        /* 0 = поворот руки (гироскоп), 1 = наклон (джойстик) */
 } pip_settings_t;
 
 typedef struct {

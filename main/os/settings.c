@@ -30,6 +30,7 @@ static pip_settings_t s_settings = {
     .mouse_speed = 5,
     .mouse_invert_x = false,
     .mouse_invert_y = false,
+    .mouse_mode = 0,
 };
 
 pip_settings_t *pip_settings(void)
@@ -52,6 +53,7 @@ void pip_settings_load(void)
     if (nvs_get_u8(h, "m_speed", &u8) == ESP_OK && u8 >= 1 && u8 <= 10) s_settings.mouse_speed = u8;
     if (nvs_get_u8(h, "m_invx", &u8) == ESP_OK) s_settings.mouse_invert_x = u8;
     if (nvs_get_u8(h, "m_invy", &u8) == ESP_OK) s_settings.mouse_invert_y = u8;
+    if (nvs_get_u8(h, "m_mode", &u8) == ESP_OK && u8 <= 1) s_settings.mouse_mode = u8;
     nvs_close(h);
 }
 
@@ -68,6 +70,7 @@ void pip_settings_save(void)
     nvs_set_u8(h, "m_speed", s_settings.mouse_speed);
     nvs_set_u8(h, "m_invx", s_settings.mouse_invert_x);
     nvs_set_u8(h, "m_invy", s_settings.mouse_invert_y);
+    nvs_set_u8(h, "m_mode", s_settings.mouse_mode);
     nvs_commit(h);
     nvs_close(h);
 }
