@@ -41,6 +41,8 @@
 /* Запустить Bluetooth и начать «рекламу» (видимость для ТВ). Повторный вызов безопасен. */
 void ble_mouse_start(void);
 bool ble_mouse_started(void);
+bool ble_mouse_starting(void);   /* идёт запуск (в фоне) */
+bool ble_mouse_failed(void);     /* запуск не удался */
 bool ble_mouse_connected(void);
 
 /* Движение: dx, dy — в «пикселях», wheel — щелчки колеса. */

@@ -50,8 +50,9 @@ static const act_t A_MENU = {ACT_CC, CC_MENU}, A_POWER = {ACT_CC, CC_POWER};
 
 static void remote_create(lv_obj_t *scr)
 {
-    ble_mouse_start();
+    ble_mouse_start();             /* в фоне; экран открывается сразу */
     pip_keep_awake(true);
+    if (!ble_mouse_connected()) pip_toast("Ждём телевизор… OK станет синей");
 
     /* Крестовина */
     const int c = PIP_CENTER, d = 92;
