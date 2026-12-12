@@ -3,6 +3,7 @@
  * приложений, жесты, кнопки, автоматическое выключение экрана.
  */
 #include <time.h>
+#include <string.h>
 #include <math.h>
 #include "freertos/FreeRTOS.h"
 #include "driver/gpio.h"
@@ -23,6 +24,7 @@ static const pip_app_t *s_app;
 static bool s_screen_on = true;
 static bool s_keep_awake;
 static bool s_boot_prev;
+static bool s_ai_awake;          /* помощник слушает/отвечает — экран не гасить */
 
 static void screen_loaded_cb(lv_event_t *e);
 
@@ -221,12 +223,121 @@ static void face_click_cb(lv_event_t *e)
     pip_face_react(k_tap_reactions[lv_rand(0, n - 1)], 2500);
 }
 
-static void face_long_cb(lv_event_t *e)
+static void face_demo_emotion(void)
 {
-    /* долгое нажатие — показать следующую эмоцию с подписью */
+    /* показать следующую эмоцию с подписью */
     s_demo_emotion = (s_demo_emotion + 1) % PIP_EMO_COUNT;
     pip_face_react((pip_emotion_t)s_demo_emotion, 4000);
     pip_toast(pip_emotion_name((pip_emotion_t)s_demo_emotion));
+}
+
+/* ---- Голосовой помощник: держите глаза — говорите, отпустите — ответ ---- */
+static lv_obj_t *s_ai_box, *s_ai_text, *s_ai_bar;
+static lv_obj_t *s_date_hint;
+static uint32_t s_ai_seq;
+static uint32_t s_ai_hide_at;    /* lv_tick, когда спрятать ответ; 0 — не прятать */
+static bool s_ai_holding;
+static bool s_ai_told;
+static uint32_t s_ai_shown_at;   /* когда показали ответ — для автопрокрутки */
+
+static void face_long_cb(lv_event_t *e)
+{
+    if (!pip_assistant_configured()) {
+        face_demo_emotion();
+        if (!s_ai_told) {
+            s_ai_told = true;
+            pip_toast("Чтобы говорить с PIP, настройте «Помощник» в приложениях");
+        }
+        return;
+    }
+    s_ai_holding = true;
+    pip_assistant_listen_start();
+}
+
+static void face_release_cb(lv_event_t *e)
+{
+    if (!s_ai_holding) return;
+    s_ai_holding = false;
+    pip_assistant_listen_stop();
+}
+
+static void ai_box_click_cb(lv_event_t *e)
+{
+    pip_assistant_dismiss();
+}
+
+static void ai_show_box(bool show)
+{
+    if (show) {
+        lv_obj_remove_flag(s_ai_box, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(s_date, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(s_date_hint, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(s_ai_box, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(s_date, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(s_date_hint, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
+static void ai_update(void)
+{
+    uint32_t seq;
+    pip_assistant_state_t st = pip_assistant_state(&seq);
+    if (st == PIP_AS_LISTENING) lv_bar_set_value(s_ai_bar, pip_assistant_level(), LV_ANIM_OFF);
+    if (s_ai_hide_at && lv_tick_elaps(s_ai_hide_at) < 0x80000000U) {
+        s_ai_hide_at = 0;
+        pip_assistant_dismiss();
+    }
+    /* Длинный ответ сам медленно прокручивается вверх (палец может листать и сам) */
+    if (st == PIP_AS_ANSWER && lv_tick_elaps(s_ai_shown_at) > 3000 &&
+        lv_obj_get_scroll_bottom(s_ai_box) > 0 && !lv_obj_has_state(s_ai_box, LV_STATE_PRESSED)) {
+        lv_obj_scroll_by(s_ai_box, 0, -1, LV_ANIM_OFF);
+    }
+    if (seq == s_ai_seq) return;
+    s_ai_seq = seq;
+
+    static char text[1024];
+    pip_emotion_t emo;
+    pip_assistant_result(text, sizeof(text), &emo);
+    s_ai_hide_at = 0;
+    lv_obj_set_style_text_color(s_ai_text, lv_color_hex(0xFFFFFF), 0);
+    switch (st) {
+    case PIP_AS_IDLE:
+        ai_show_box(false);
+        s_ai_awake = false;
+        break;
+    case PIP_AS_LISTENING:
+        lv_label_set_text(s_ai_text, PIP_SYMBOL_MIC "  Слушаю… отпустите, когда закончите");
+        lv_obj_remove_flag(s_ai_bar, LV_OBJ_FLAG_HIDDEN);
+        lv_bar_set_value(s_ai_bar, 0, LV_ANIM_OFF);
+        ai_show_box(true);
+        pip_face_react(PIP_EMO_SURPRISED, 15000);
+        s_ai_awake = true;
+        break;
+    case PIP_AS_THINKING:
+        lv_label_set_text(s_ai_text, "Думаю…");
+        lv_obj_add_flag(s_ai_bar, LV_OBJ_FLAG_HIDDEN);
+        ai_show_box(true);
+        pip_face_react(PIP_EMO_CONFUSED, 60000);
+        s_ai_awake = true;
+        break;
+    case PIP_AS_ANSWER:
+    case PIP_AS_ERROR:
+        lv_label_set_text(s_ai_text, text);
+        if (st == PIP_AS_ERROR) lv_obj_set_style_text_color(s_ai_text, lv_color_hex(0xFFB340), 0);
+        lv_obj_add_flag(s_ai_bar, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_scroll_to_y(s_ai_box, 0, LV_ANIM_OFF);
+        s_ai_shown_at = lv_tick_get();
+        ai_show_box(true);
+        pip_face_react(emo, st == PIP_AS_ERROR ? 4000 : 10000);
+        /* время на чтение: 20 с + 60 мс на символ, не больше 2 минут */
+        uint32_t ms = 20000 + strlen(text) * 60;
+        if (ms > 120000) ms = 120000;
+        s_ai_hide_at = lv_tick_get() + ms;
+        if (s_ai_hide_at == 0) s_ai_hide_at = 1;
+        s_ai_awake = true;
+        break;
+    }
 }
 
 static void face_sensors(void)
@@ -277,6 +388,8 @@ static void build_home(void)
     lv_obj_add_flag(face, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(face, face_click_cb, LV_EVENT_SHORT_CLICKED, NULL);
     lv_obj_add_event_cb(face, face_long_cb, LV_EVENT_LONG_PRESSED, NULL);
+    lv_obj_add_event_cb(face, face_release_cb, LV_EVENT_RELEASED, NULL);
+    lv_obj_add_event_cb(face, face_release_cb, LV_EVENT_PRESS_LOST, NULL);
 
     s_clock = pip_label(s_tile_face, &pip_font_44, 0xFFFFFF, "--:--");
     lv_obj_align(s_clock, LV_ALIGN_TOP_MID, 0, 46);
@@ -284,8 +397,38 @@ static void build_home(void)
     lv_obj_align(s_status, LV_ALIGN_TOP_MID, 0, 18);
     s_date = pip_label(s_tile_face, &pip_font_20, 0x8AB4F8, "");
     lv_obj_align(s_date, LV_ALIGN_BOTTOM_MID, 0, -62);
-    lv_obj_t *hint = pip_label(s_tile_face, &pip_font_20, 0x55555C, "приложения " LV_SYMBOL_RIGHT);
-    lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -30);
+    s_date_hint = pip_label(s_tile_face, &pip_font_20, 0x55555C, "приложения " LV_SYMBOL_RIGHT);
+    lv_obj_align(s_date_hint, LV_ALIGN_BOTTOM_MID, 0, -30);
+
+    /* Окошко помощника: «Слушаю…», «Думаю…» или ответ. Касание — спрятать. */
+    s_ai_box = lv_obj_create(s_tile_face);
+    lv_obj_remove_style_all(s_ai_box);
+    lv_obj_set_size(s_ai_box, 296, 124);
+    lv_obj_align(s_ai_box, LV_ALIGN_BOTTOM_MID, 0, -46);
+    lv_obj_set_style_bg_color(s_ai_box, lv_color_hex(0x111114), 0);
+    lv_obj_set_style_bg_opa(s_ai_box, LV_OPA_90, 0);
+    lv_obj_set_style_radius(s_ai_box, 26, 0);
+    lv_obj_set_style_pad_hor(s_ai_box, 14, 0);
+    lv_obj_set_style_pad_ver(s_ai_box, 12, 0);
+    lv_obj_set_style_pad_row(s_ai_box, 10, 0);
+    lv_obj_set_flex_flow(s_ai_box, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(s_ai_box, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_scroll_dir(s_ai_box, LV_DIR_VER);
+    lv_obj_set_scrollbar_mode(s_ai_box, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_add_flag(s_ai_box, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(s_ai_box, ai_box_click_cb, LV_EVENT_SHORT_CLICKED, NULL);
+    s_ai_text = pip_label(s_ai_box, &pip_font_20, 0xFFFFFF, "");
+    lv_obj_set_width(s_ai_text, lv_pct(100));
+    lv_label_set_long_mode(s_ai_text, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_align(s_ai_text, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_line_space(s_ai_text, 3, 0);
+    s_ai_bar = lv_bar_create(s_ai_box);
+    lv_obj_set_size(s_ai_bar, 180, 10);
+    lv_bar_set_range(s_ai_bar, 0, 100);
+    lv_obj_set_style_bg_color(s_ai_bar, lv_color_hex(0x333338), 0);
+    lv_obj_set_style_bg_color(s_ai_bar, lv_color_hex(0x5E5CE6), LV_PART_INDICATOR);
+    lv_obj_add_flag(s_ai_bar, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(s_ai_box, LV_OBJ_FLAG_HIDDEN);
 
     /* ---- экран 2: сетка приложений ---- */
     lv_obj_t *title = pip_label(t_apps, &pip_font_20, 0x9A9AA0, "Приложения");
@@ -327,6 +470,7 @@ static void build_home(void)
 
 static void tick_fast(lv_timer_t *t)
 {
+    ai_update();
     /* Кнопка BOOT (GPIO0, нажата = 0) — «Назад», заодно будит экран */
     bool boot = gpio_get_level(BOOT_BUTTON_GPIO) == 0;
     if (boot && !s_boot_prev) {
@@ -344,7 +488,7 @@ static void tick_fast(lv_timer_t *t)
     /* Автоотключение экрана */
     uint32_t idle_ms = lv_display_get_inactive_time(NULL);
     uint16_t timeout = pip_settings()->screen_timeout_s;
-    if (s_screen_on && timeout && !s_keep_awake && idle_ms > timeout * 1000U) {
+    if (s_screen_on && timeout && !s_keep_awake && !s_ai_awake && idle_ms > timeout * 1000U) {
         screen_off();
     } else if (!s_screen_on && idle_ms < 150) {
         pip_screen_wake();   /* коснулись экрана */

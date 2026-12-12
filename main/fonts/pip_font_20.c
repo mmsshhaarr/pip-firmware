@@ -1,7 +1,7 @@
 /*******************************************************************************
  * Size: 20 px
  * Bpp: 4
- * Opts: --bpp 4 --size 20 --no-compress --format lvgl --lv-font-name pip_font_20 -o /home/user/pip-firmware/main/fonts/pip_font_20.c --font Montserrat-Medium.ttf -r 0x20-0x7E,0xB0,0xAB,0xBB,0x2014,0x2026,0x2116,0x2212,0x401,0x410-0x44F,0x451 --font FA.woff -r 61441,61448,61451,61452,61453,61457,61459,61461,61465,61468,61473,61478,61479,61480,61502,61507,61512,61515,61516,61517,61521,61522,61523,61524,61543,61544,61550,61552,61553,61556,61559,61560,61561,61563,61587,61589,61636,61637,61639,61641,61664,61671,61674,61683,61724,61732,61787,61931,62016,62017,62018,62019,62020,62087,62099,62212,62189,62810,63426,63650,0xf26c,0xf245,0xf185,0xf017,0xf05a,0xf25a,0xf0e2,0xf186,0xf05b,0xf255,0xf256,0xf257,0xf292,0xf192,0xf0b2,0xf11b,0xf004
+ * Opts: --bpp 4 --size 20 --no-compress --format lvgl --lv-font-name pip_font_20 -o /home/user/pip-firmware/main/fonts/pip_font_20.c --font Montserrat-Medium.ttf -r 0x20-0x7E,0xB0,0xAB,0xBB,0x2014,0x2026,0x2116,0x2212,0x401,0x410-0x44F,0x451 --font FA.woff -r 61441,61448,61451,61452,61453,61457,61459,61461,61465,61468,61473,61478,61479,61480,61502,61507,61512,61515,61516,61517,61521,61522,61523,61524,61543,61544,61550,61552,61553,61556,61559,61560,61561,61563,61587,61589,61636,61637,61639,61641,61664,61671,61674,61683,61724,61732,61787,61931,62016,62017,62018,62019,62020,62087,62099,62212,62189,62810,63426,63650,0xf26c,0xf245,0xf185,0xf017,0xf05a,0xf25a,0xf0e2,0xf186,0xf05b,0xf255,0xf256,0xf257,0xf292,0xf192,0xf0b2,0xf11b,0xf004,0xf130
  ******************************************************************************/
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE
@@ -3337,6 +3337,27 @@ static LV_ATTRIBUTE_LARGE_CONST const uint8_t glyph_bitmap[] = {
     0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
     0x0, 0x27, 0x30, 0x0, 0x0, 0x0, 0x0,
 
+    /* U+F130 "" */
+    0x0, 0x0, 0x5, 0x98, 0x30, 0x0, 0x0, 0x0,
+    0x0, 0xbf, 0xff, 0xf7, 0x0, 0x0, 0x0, 0x7,
+    0xff, 0xff, 0xff, 0x30, 0x0, 0x0, 0xc, 0xff,
+    0xff, 0xff, 0x80, 0x0, 0x0, 0xd, 0xff, 0xff,
+    0xff, 0x90, 0x0, 0x0, 0xe, 0xff, 0xff, 0xff,
+    0xa0, 0x0, 0x0, 0xe, 0xff, 0xff, 0xff, 0xa0,
+    0x0, 0x0, 0xe, 0xff, 0xff, 0xff, 0xa0, 0x10,
+    0xfd, 0xe, 0xff, 0xff, 0xff, 0xa0, 0xfb, 0xfe,
+    0xe, 0xff, 0xff, 0xff, 0xa1, 0xfc, 0xfe, 0xd,
+    0xff, 0xff, 0xff, 0x91, 0xfc, 0xdf, 0x1b, 0xff,
+    0xff, 0xff, 0x73, 0xfb, 0x9f, 0x63, 0xff, 0xff,
+    0xfe, 0x19, 0xf7, 0x3f, 0xe2, 0x4d, 0xff, 0xc2,
+    0x3f, 0xf1, 0x9, 0xfe, 0x40, 0x11, 0x5, 0xff,
+    0x70, 0x0, 0xbf, 0xfd, 0xaa, 0xef, 0xfa, 0x0,
+    0x0, 0x8, 0xff, 0xff, 0xfe, 0x60, 0x0, 0x0,
+    0x0, 0x15, 0xfe, 0x40, 0x0, 0x0, 0x0, 0x1,
+    0x23, 0xfd, 0x22, 0x0, 0x0, 0x0, 0xd, 0xff,
+    0xff, 0xff, 0x90, 0x0, 0x0, 0x8, 0xbb, 0xbb,
+    0xbb, 0x50, 0x0,
+
     /* U+F15B "" */
     0x24, 0x44, 0x44, 0x44, 0x30, 0x30, 0x0, 0xf,
     0xff, 0xff, 0xff, 0xfc, 0xf, 0x60, 0x0, 0xff,
@@ -4183,30 +4204,31 @@ static const lv_font_fmt_txt_glyph_dsc_t glyph_dsc[] = {
     {.bitmap_index = 21577, .adv_w = 400, .box_w = 25, .box_h = 13, .ofs_x = 0, .ofs_y = 1},
     {.bitmap_index = 21740, .adv_w = 360, .box_w = 23, .box_h = 15, .ofs_x = 0, .ofs_y = 0},
     {.bitmap_index = 21913, .adv_w = 320, .box_w = 22, .box_h = 21, .ofs_x = -1, .ofs_y = -3},
-    {.bitmap_index = 22144, .adv_w = 240, .box_w = 15, .box_h = 21, .ofs_x = 0, .ofs_y = -3},
-    {.bitmap_index = 22302, .adv_w = 320, .box_w = 20, .box_h = 21, .ofs_x = 0, .ofs_y = -3},
-    {.bitmap_index = 22512, .adv_w = 320, .box_w = 19, .box_h = 21, .ofs_x = 1, .ofs_y = -3},
-    {.bitmap_index = 22712, .adv_w = 320, .box_w = 20, .box_h = 21, .ofs_x = 0, .ofs_y = -3},
-    {.bitmap_index = 22922, .adv_w = 400, .box_w = 25, .box_h = 19, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 23160, .adv_w = 400, .box_w = 25, .box_h = 13, .ofs_x = 0, .ofs_y = 1},
-    {.bitmap_index = 23323, .adv_w = 400, .box_w = 25, .box_h = 13, .ofs_x = 0, .ofs_y = 1},
-    {.bitmap_index = 23486, .adv_w = 400, .box_w = 25, .box_h = 13, .ofs_x = 0, .ofs_y = 1},
-    {.bitmap_index = 23649, .adv_w = 400, .box_w = 25, .box_h = 13, .ofs_x = 0, .ofs_y = 1},
-    {.bitmap_index = 23812, .adv_w = 400, .box_w = 25, .box_h = 13, .ofs_x = 0, .ofs_y = 1},
-    {.bitmap_index = 23975, .adv_w = 200, .box_w = 13, .box_h = 21, .ofs_x = 0, .ofs_y = -3},
-    {.bitmap_index = 24112, .adv_w = 320, .box_w = 20, .box_h = 19, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 24302, .adv_w = 280, .box_w = 19, .box_h = 21, .ofs_x = -1, .ofs_y = -3},
-    {.bitmap_index = 24502, .adv_w = 320, .box_w = 20, .box_h = 19, .ofs_x = 0, .ofs_y = -2},
-    {.bitmap_index = 24692, .adv_w = 280, .box_w = 19, .box_h = 21, .ofs_x = -1, .ofs_y = -3},
-    {.bitmap_index = 24892, .adv_w = 400, .box_w = 25, .box_h = 21, .ofs_x = 0, .ofs_y = -3},
-    {.bitmap_index = 25155, .adv_w = 400, .box_w = 26, .box_h = 17, .ofs_x = 0, .ofs_y = -1},
-    {.bitmap_index = 25376, .adv_w = 280, .box_w = 19, .box_h = 19, .ofs_x = -1, .ofs_y = -2},
-    {.bitmap_index = 25557, .adv_w = 280, .box_w = 16, .box_h = 21, .ofs_x = 1, .ofs_y = -3},
-    {.bitmap_index = 25725, .adv_w = 280, .box_w = 18, .box_h = 21, .ofs_x = 0, .ofs_y = -3},
-    {.bitmap_index = 25914, .adv_w = 320, .box_w = 21, .box_h = 21, .ofs_x = -1, .ofs_y = -3},
-    {.bitmap_index = 26135, .adv_w = 400, .box_w = 25, .box_h = 15, .ofs_x = 0, .ofs_y = 0},
-    {.bitmap_index = 26323, .adv_w = 240, .box_w = 15, .box_h = 21, .ofs_x = 0, .ofs_y = -3},
-    {.bitmap_index = 26481, .adv_w = 322, .box_w = 21, .box_h = 13, .ofs_x = 0, .ofs_y = 1}
+    {.bitmap_index = 22144, .adv_w = 220, .box_w = 14, .box_h = 21, .ofs_x = 0, .ofs_y = -3},
+    {.bitmap_index = 22291, .adv_w = 240, .box_w = 15, .box_h = 21, .ofs_x = 0, .ofs_y = -3},
+    {.bitmap_index = 22449, .adv_w = 320, .box_w = 20, .box_h = 21, .ofs_x = 0, .ofs_y = -3},
+    {.bitmap_index = 22659, .adv_w = 320, .box_w = 19, .box_h = 21, .ofs_x = 1, .ofs_y = -3},
+    {.bitmap_index = 22859, .adv_w = 320, .box_w = 20, .box_h = 21, .ofs_x = 0, .ofs_y = -3},
+    {.bitmap_index = 23069, .adv_w = 400, .box_w = 25, .box_h = 19, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 23307, .adv_w = 400, .box_w = 25, .box_h = 13, .ofs_x = 0, .ofs_y = 1},
+    {.bitmap_index = 23470, .adv_w = 400, .box_w = 25, .box_h = 13, .ofs_x = 0, .ofs_y = 1},
+    {.bitmap_index = 23633, .adv_w = 400, .box_w = 25, .box_h = 13, .ofs_x = 0, .ofs_y = 1},
+    {.bitmap_index = 23796, .adv_w = 400, .box_w = 25, .box_h = 13, .ofs_x = 0, .ofs_y = 1},
+    {.bitmap_index = 23959, .adv_w = 400, .box_w = 25, .box_h = 13, .ofs_x = 0, .ofs_y = 1},
+    {.bitmap_index = 24122, .adv_w = 200, .box_w = 13, .box_h = 21, .ofs_x = 0, .ofs_y = -3},
+    {.bitmap_index = 24259, .adv_w = 320, .box_w = 20, .box_h = 19, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 24449, .adv_w = 280, .box_w = 19, .box_h = 21, .ofs_x = -1, .ofs_y = -3},
+    {.bitmap_index = 24649, .adv_w = 320, .box_w = 20, .box_h = 19, .ofs_x = 0, .ofs_y = -2},
+    {.bitmap_index = 24839, .adv_w = 280, .box_w = 19, .box_h = 21, .ofs_x = -1, .ofs_y = -3},
+    {.bitmap_index = 25039, .adv_w = 400, .box_w = 25, .box_h = 21, .ofs_x = 0, .ofs_y = -3},
+    {.bitmap_index = 25302, .adv_w = 400, .box_w = 26, .box_h = 17, .ofs_x = 0, .ofs_y = -1},
+    {.bitmap_index = 25523, .adv_w = 280, .box_w = 19, .box_h = 19, .ofs_x = -1, .ofs_y = -2},
+    {.bitmap_index = 25704, .adv_w = 280, .box_w = 16, .box_h = 21, .ofs_x = 1, .ofs_y = -3},
+    {.bitmap_index = 25872, .adv_w = 280, .box_w = 18, .box_h = 21, .ofs_x = 0, .ofs_y = -3},
+    {.bitmap_index = 26061, .adv_w = 320, .box_w = 21, .box_h = 21, .ofs_x = -1, .ofs_y = -3},
+    {.bitmap_index = 26282, .adv_w = 400, .box_w = 25, .box_h = 15, .ofs_x = 0, .ofs_y = 0},
+    {.bitmap_index = 26470, .adv_w = 240, .box_w = 15, .box_h = 21, .ofs_x = 0, .ofs_y = -3},
+    {.bitmap_index = 26628, .adv_w = 322, .box_w = 21, .box_h = 13, .ofs_x = 0, .ofs_y = 1}
 };
 
 /*---------------------
@@ -4225,10 +4247,10 @@ static const uint16_t unicode_list_3[] = {
     0xec0a, 0xec16, 0xec17, 0xec1d, 0xec1f, 0xec20, 0xec23, 0xec26,
     0xec27, 0xec28, 0xec2a, 0xec42, 0xec44, 0xec61, 0xec73, 0xec74,
     0xec76, 0xec78, 0xec8f, 0xec91, 0xec96, 0xec99, 0xeca2, 0xecca,
-    0xeccb, 0xecd3, 0xed0a, 0xed34, 0xed35, 0xed41, 0xed9a, 0xedef,
-    0xedf0, 0xedf1, 0xedf2, 0xedf3, 0xedf4, 0xee04, 0xee05, 0xee06,
-    0xee09, 0xee1b, 0xee36, 0xee41, 0xee42, 0xee9c, 0xeeb3, 0xf109,
-    0xf371, 0xf451
+    0xeccb, 0xecd3, 0xecdf, 0xed0a, 0xed34, 0xed35, 0xed41, 0xed9a,
+    0xedef, 0xedf0, 0xedf1, 0xedf2, 0xedf3, 0xedf4, 0xee04, 0xee05,
+    0xee06, 0xee09, 0xee1b, 0xee36, 0xee41, 0xee42, 0xee9c, 0xeeb3,
+    0xf109, 0xf371, 0xf451
 };
 
 /*Collect the unicode lists and glyph_id offsets*/
@@ -4248,7 +4270,7 @@ static const lv_font_fmt_txt_cmap_t cmaps[] =
     },
     {
         .range_start = 1105, .range_length = 62546, .glyph_id_start = 164,
-        .unicode_list = unicode_list_3, .glyph_id_ofs_list = NULL, .list_length = 82, .type = LV_FONT_FMT_TXT_CMAP_SPARSE_TINY
+        .unicode_list = unicode_list_3, .glyph_id_ofs_list = NULL, .list_length = 83, .type = LV_FONT_FMT_TXT_CMAP_SPARSE_TINY
     }
 };
 
@@ -4290,7 +4312,7 @@ static const uint8_t kern_left_class_mapping[] =
     0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0
+    0, 0, 0, 0, 0, 0, 0
 };
 
 /*Map glyph_ids to kern right classes*/
@@ -4326,7 +4348,7 @@ static const uint8_t kern_right_class_mapping[] =
     0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0
+    0, 0, 0, 0, 0, 0, 0
 };
 
 /*Kern values between classes*/
