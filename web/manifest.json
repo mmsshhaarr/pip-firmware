@@ -6,7 +6,7 @@
   "builds": [
     {
       "chipFamily": "ESP32-S3",
-      "parts": [{ "path": "firmware/pip-os.bin", "offset": 0 }]
+      "parts": [{ "path": "firmware/pip-os-__SHA__.bin", "offset": 0 }]
     }
   ]
 }

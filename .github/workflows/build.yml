@@ -80,8 +80,12 @@ jobs:
           cp -r web/* site/
           VERSION=$(grep -oP 'PIP_OS_VERSION\s+"\K[^"]+' main/os/pip_os.h)
           BUILD="${VERSION}+${GITHUB_SHA::7}"
-          sed -e "s/__VERSION__/${BUILD}/" web/manifest.json > site/manifest.json
-          sed -i "s/__VERSION__/${BUILD}/g" site/index.html
+          SHA="${GITHUB_SHA::7}"
+          # Имя файла прошивки и адрес манифеста меняются с каждой сборкой —
+          # иначе браузер/GitHub Pages могут отдать старую копию из кэша.
+          mv site/firmware/pip-os.bin "site/firmware/pip-os-${SHA}.bin"
+          sed -e "s/__VERSION__/${BUILD}/; s/__SHA__/${SHA}/g" web/manifest.json > site/manifest.json
+          sed -i "s/__VERSION__/${BUILD}/g; s/__SHA__/${SHA}/g" site/index.html
           ls -laR site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
