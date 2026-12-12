@@ -21,6 +21,7 @@ static const char *TAG = "ble_mouse";
 
 #define RID_MOUSE    1
 #define RID_CONSUMER 2
+#define RID_KEYBOARD 3
 
 /* Описание HID-отчётов: мышь (ID 1) + мультимедийные клавиши (ID 2). */
 static const uint8_t k_report_map[] = {
@@ -67,6 +68,41 @@ static const uint8_t k_report_map[] = {
     0x95, 0x01,       //   Report Count (1)
     0x81, 0x00,       //   Input (Data,Array,Abs)
     0xC0,             // End Collection
+
+    /* --- Клавиатура (ID 3): стрелки, Enter, Esc — для пульта --- */
+    0x05, 0x01,       // Usage Page (Generic Desktop)
+    0x09, 0x06,       // Usage (Keyboard)
+    0xA1, 0x01,       // Collection (Application)
+    0x85, RID_KEYBOARD, // Report ID (3)
+    0x05, 0x07,       //   Usage Page (Keyboard)
+    0x19, 0xE0,       //   Usage Minimum (Left Control)
+    0x29, 0xE7,       //   Usage Maximum (Right GUI)
+    0x15, 0x00,       //   Logical Minimum (0)
+    0x25, 0x01,       //   Logical Maximum (1)
+    0x75, 0x01,       //   Report Size (1)
+    0x95, 0x08,       //   Report Count (8)
+    0x81, 0x02,       //   Input (Data,Var,Abs) — модификаторы
+    0x95, 0x01,       //   Report Count (1)
+    0x75, 0x08,       //   Report Size (8)
+    0x81, 0x01,       //   Input (Const) — резерв
+    0x95, 0x05,       //   Report Count (5)
+    0x75, 0x01,       //   Report Size (1)
+    0x05, 0x08,       //   Usage Page (LEDs)
+    0x19, 0x01,       //   Usage Minimum (Num Lock)
+    0x29, 0x05,       //   Usage Maximum (Kana)
+    0x91, 0x02,       //   Output (Data,Var,Abs)
+    0x95, 0x01,       //   Report Count (1)
+    0x75, 0x03,       //   Report Size (3)
+    0x91, 0x01,       //   Output (Const)
+    0x95, 0x06,       //   Report Count (6)
+    0x75, 0x08,       //   Report Size (8)
+    0x15, 0x00,       //   Logical Minimum (0)
+    0x25, 0x65,       //   Logical Maximum (101)
+    0x05, 0x07,       //   Usage Page (Keyboard)
+    0x19, 0x00,       //   Usage Minimum (0)
+    0x29, 0x65,       //   Usage Maximum (101)
+    0x81, 0x00,       //   Input (Data,Array,Abs)
+    0xC0,             // End Collection
 };
 
 static esp_hid_raw_report_map_t s_maps[] = {
@@ -88,7 +124,7 @@ static esp_hidd_dev_t *s_dev;
 static volatile bool s_started;
 static volatile bool s_connected;
 static uint8_t s_buttons;
-typedef enum { EV_BUTTONS, EV_CLICK, EV_CONSUMER } hid_ev_type_t;
+typedef enum { EV_BUTTONS, EV_CLICK, EV_CONSUMER, EV_KEY } hid_ev_type_t;
 typedef struct {
     hid_ev_type_t type;
     uint16_t value;
@@ -284,6 +320,14 @@ static void hid_tx_task(void *arg)
                 vTaskDelay(pdMS_TO_TICKS(40));
                 send_consumer_report(0);
                 break;
+            case EV_KEY: {
+                uint8_t k[8] = {0, 0, (uint8_t)ev.value, 0, 0, 0, 0, 0};
+                esp_hidd_dev_input_set(s_dev, 0, RID_KEYBOARD, k, sizeof(k));
+                vTaskDelay(pdMS_TO_TICKS(40));
+                memset(k, 0, sizeof(k));
+                esp_hidd_dev_input_set(s_dev, 0, RID_KEYBOARD, k, sizeof(k));
+                break;
+            }
             }
             continue;
         }
@@ -332,6 +376,11 @@ void ble_mouse_click(uint8_t button)
 void ble_mouse_consumer(uint16_t usage)
 {
     post(EV_CONSUMER, usage);
+}
+
+void ble_mouse_key(uint8_t keycode)
+{
+    post(EV_KEY, keycode);
 }
 
 void ble_mouse_forget_all(void)

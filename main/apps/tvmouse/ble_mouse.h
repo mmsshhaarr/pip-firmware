@@ -22,6 +22,22 @@
 #define CC_AC_HOME      0x0223
 #define CC_AC_BACK      0x0224
 
+/* Клавиши клавиатуры (USB HID Keyboard, стр. 0x07) — телевизоры понимают стрелки и Enter */
+#define KEY_ENTER      0x28
+#define KEY_ESC        0x29
+#define KEY_BACKSPACE  0x2A
+#define KEY_RIGHT      0x4F
+#define KEY_LEFT       0x50
+#define KEY_DOWN       0x51
+#define KEY_UP         0x52
+
+#define CC_POWER        0x0030
+#define CC_MENU         0x0040
+#define CC_CHANNEL_UP   0x009C
+#define CC_CHANNEL_DOWN 0x009D
+#define CC_NEXT         0x00B5
+#define CC_PREV         0x00B6
+
 /* Запустить Bluetooth и начать «рекламу» (видимость для ТВ). Повторный вызов безопасен. */
 void ble_mouse_start(void);
 bool ble_mouse_started(void);
@@ -34,5 +50,7 @@ void ble_mouse_buttons(uint8_t buttons);
 void ble_mouse_click(uint8_t button);
 /* Нажать и отпустить мультимедийную клавишу. */
 void ble_mouse_consumer(uint16_t usage);
+/* Нажать и отпустить клавишу клавиатуры (KEY_*). */
+void ble_mouse_key(uint8_t keycode);
 /* Удалить все сохранённые пары. */
 void ble_mouse_forget_all(void);

@@ -22,7 +22,7 @@ extern "C" {
 #endif
 
 #define PIP_OS_NAME     "PIP OS"
-#define PIP_OS_VERSION  "0.1.1"
+#define PIP_OS_VERSION  "0.2.0"
 #define PIP_SCREEN_SIZE 466           /* круглый экран 466×466 */
 #define PIP_CENTER      (PIP_SCREEN_SIZE / 2)
 
@@ -31,6 +31,8 @@ LV_FONT_DECLARE(pip_font_20);
 LV_FONT_DECLARE(pip_font_28);
 LV_FONT_DECLARE(pip_font_clock);
 LV_FONT_DECLARE(pip_font_icons);
+LV_FONT_DECLARE(pip_font_44);      /* цифры, «:», «?», «!», X, O */
+LV_FONT_DECLARE(pip_font_hands);   /* камень/бумага/ножницы/сердце, 110 px */
 
 /* Значки Font Awesome, которых нет среди стандартных LV_SYMBOL_* */
 #define PIP_SYMBOL_TV          "\xEF\x89\xAC" /* 0xF26C */
@@ -42,6 +44,14 @@ LV_FONT_DECLARE(pip_font_icons);
 #define PIP_SYMBOL_UNDO        "\xEF\x83\xA2" /* 0xF0E2 */
 #define PIP_SYMBOL_CLOCK       "\xEF\x80\x97" /* 0xF017 */
 #define PIP_SYMBOL_HAND        "\xEF\x89\x9A" /* 0xF25A */
+#define PIP_SYMBOL_ROCK        "\xEF\x89\x95" /* 0xF255 */
+#define PIP_SYMBOL_PAPER       "\xEF\x89\x96" /* 0xF256 */
+#define PIP_SYMBOL_SCISSORS    "\xEF\x89\x97" /* 0xF257 */
+#define PIP_SYMBOL_HASHTAG     "\xEF\x8A\x92" /* 0xF292 */
+#define PIP_SYMBOL_DOT_CIRCLE  "\xEF\x86\x92" /* 0xF192 */
+#define PIP_SYMBOL_ARROWS      "\xEF\x82\xB2" /* 0xF0B2 */
+#define PIP_SYMBOL_GAMEPAD     "\xEF\x84\x9B" /* 0xF11B */
+#define PIP_SYMBOL_HEART       "\xEF\x80\x84" /* 0xF004 */
 
 /* ---------- Приложения ---------- */
 typedef struct pip_app {
@@ -76,6 +86,20 @@ lv_obj_t *pip_label(lv_obj_t *parent, const lv_font_t *font, uint32_t color, con
 lv_obj_t *pip_round_button(lv_obj_t *parent, int size, uint32_t color, const char *symbol,
                            const lv_font_t *font);
 void pip_toast(const char *text);        /* всплывающая подсказка на 2 с */
+
+/* ---------- «Лицо» PIP: мультяшные глаза с эмоциями (os/face.c) ---------- */
+typedef enum {
+    PIP_EMO_NEUTRAL, PIP_EMO_HAPPY, PIP_EMO_JOY, PIP_EMO_SAD, PIP_EMO_ANGRY,
+    PIP_EMO_SURPRISED, PIP_EMO_SLEEPY, PIP_EMO_SUSPICIOUS, PIP_EMO_LOVE, PIP_EMO_SCARED,
+    PIP_EMO_DIZZY, PIP_EMO_WINK, PIP_EMO_CONFUSED, PIP_EMO_BORED,
+    PIP_EMO_COUNT
+} pip_emotion_t;
+
+lv_obj_t *pip_face_create(lv_obj_t *parent);      /* 466×466, прозрачный фон */
+void pip_face_set_mood(pip_emotion_t e);           /* постоянное настроение */
+void pip_face_react(pip_emotion_t e, uint32_t ms); /* эмоция на время, потом обратно */
+void pip_face_look(float x, float y);              /* −1..1, куда смотрят зрачки */
+const char *pip_emotion_name(pip_emotion_t e);
 
 /* ---------- Настройки (хранятся в NVS) ---------- */
 typedef struct {
