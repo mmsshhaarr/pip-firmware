@@ -22,7 +22,7 @@ extern "C" {
 #endif
 
 #define PIP_OS_NAME     "PIP OS"
-#define PIP_OS_VERSION  "0.3.0"
+#define PIP_OS_VERSION  "0.4.0"
 #define PIP_SCREEN_SIZE 466           /* круглый экран 466×466 */
 #define PIP_CENTER      (PIP_SCREEN_SIZE / 2)
 
@@ -126,6 +126,23 @@ void pip_assistant_web_start(void);
 void pip_assistant_web_stop(void);
 uint32_t pip_assistant_web_saves(void);              /* сколько раз сохраняли */
 
+/* ---------- PIP-тамагочи: потребности задают настроение глаз (os/pet.c) ---------- */
+typedef enum { PIP_PET_FOOD, PIP_PET_FUN, PIP_PET_ENERGY, PIP_PET_STAT_COUNT } pip_pet_stat_t;
+typedef enum {
+    PIP_PET_FEED, PIP_PET_PLAY, PIP_PET_SLEEP,   /* кнопки ухода (SLEEP второй раз — разбудить) */
+    PIP_PET_STROKE, PIP_PET_SHAKE,               /* погладили / потрясли */
+    PIP_PET_TALK, PIP_PET_GAME,                  /* поговорили с помощником / сыграли в игру */
+} pip_pet_action_t;
+
+void pip_pet_init(void);
+void pip_pet_update(void);                       /* раз в секунду: убыль, автосон, сохранение */
+float pip_pet_stat(pip_pet_stat_t s);            /* 0..100 */
+bool pip_pet_sleeping(void);
+/* Настроение по потребностям; status — фраза («PIP хочет есть») или NULL, если всё хорошо */
+pip_emotion_t pip_pet_mood(const char **status);
+/* Сделать действие; вернуть эмоцию-реакцию, say — короткая фраза или NULL */
+pip_emotion_t pip_pet_do(pip_pet_action_t a, const char **say);
+
 /* ---------- Настройки (хранятся в NVS) ---------- */
 typedef struct {
     uint8_t  brightness;        /* 5..100 % */
@@ -185,6 +202,15 @@ bool pip_imu_init(void);
 bool pip_imu_ok(void);
 /* acc — в g (1.0 = сила тяжести), gyro — в градусах/с. */
 bool pip_imu_read(float acc[3], float gyro[3]);
+
+/* ---------- Звук (динамик через ES8311, os/sound.c) ---------- */
+/* Поставить тон в очередь (hz = 0 — пауза). Не блокирует. */
+void pip_sound_tone(uint16_t hz, uint16_t ms);
+void pip_sound_stop(void);                  /* оборвать звук и очистить очередь */
+
+/* ---------- Хранилище чисел для игр: рекорды и т. п. (os/store.c) ---------- */
+uint32_t pip_store_get(const char *key, uint32_t def);   /* ключ — до 15 символов */
+void pip_store_set(const char *key, uint32_t value);
 
 #ifdef __cplusplus
 }
