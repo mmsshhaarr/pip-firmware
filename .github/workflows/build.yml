@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     container: espressif/idf:v5.5.5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Build
         shell: bash
@@ -37,7 +37,7 @@ jobs:
         shell: bash
         run: |
           # Ошибки компилятора — в аннотации, чтобы их было видно на странице запуска
-          grep -E '(error|undefined reference)' build.log | grep -v -- '-Werror' | head -30 | while IFS= read -r line; do
+          grep -E '(error:|undefined reference|multiple definition|overflow|ld: |\.ld:|will not fit)' build.log | grep -v -- '-Werror' | cut -c1-400 | head -40 | while IFS= read -r line; do
             echo "::error::${line}"
           done
 
@@ -69,7 +69,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
           name: pip-os-firmware
