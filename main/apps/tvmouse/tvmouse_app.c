@@ -106,9 +106,12 @@ static void motion_task(void *arg)
             for (int k = 0; k < 3; k++) bias[k] += 0.01f * w[k];
         }
 
-        /* поворот вокруг вертикали (рыскание) и наклон вокруг оси X платы */
+        /* Оси датчика относительно экрана (как в примере Waveshare 04_Immersive_block):
+         * ось X датчика смотрит к верхнему краю экрана, ось Y — к левому.
+         * R — «вправо по экрану» в координатах датчика = (0, -1, 0). */
+        /* поворот вокруг вертикали (рыскание) и наклон вокруг оси «вправо» */
         float yaw = (w[0] * g[0] + w[1] * g[1] + w[2] * g[2]) / gn;
-        float pitch = w[0];
+        float pitch = -w[1];   /* ω · R */
         float gu[3] = {g[0] / gn, g[1] / gn, g[2] / gn};
 
         if (s_recenter) {               /* запомнить «нулевое» положение для режима наклона */
@@ -130,11 +133,11 @@ static void motion_task(void *arg)
             float v[3] = {g0[1] * gu[2] - g0[2] * gu[1],
                           g0[2] * gu[0] - g0[0] * gu[2],
                           g0[0] * gu[1] - g0[1] * gu[0]};
-            /* ось «влево-вправо» = X × g0 */
-            float a[3] = {0.0f, -g0[2], g0[1]};
-            float an2 = sqrtf(a[1] * a[1] + a[2] * a[2]);
-            float horiz = an2 > 0.3f ? (v[1] * a[1] + v[2] * a[2]) / an2 : 0.0f;
-            float vert = v[0];
+            /* наклон вокруг оси R (вверх-вниз) и вокруг оси R × g0 (влево-вправо) */
+            float ax_[3] = {-g0[2], 0.0f, g0[0]};
+            float an2 = sqrtf(ax_[0] * ax_[0] + ax_[2] * ax_[2]);
+            float horiz = an2 > 0.3f ? -(v[0] * ax_[0] + v[2] * ax_[2]) / an2 : 0.0f;
+            float vert = v[1];     /* −(v · R) */
             float hx = asinf(fmaxf(-1.0f, fminf(1.0f, horiz))) * 57.3f;
             float vy = asinf(fmaxf(-1.0f, fminf(1.0f, vert))) * 57.3f;
             float kt = 0.1f * st->mouse_speed;
@@ -150,9 +153,9 @@ static void motion_task(void *arg)
             float speed = sqrtf(yaw * yaw + pitch * pitch);
             float accel = 0.6f + fminf(speed / 150.0f, 1.0f);  /* медленно — точно, быстро — далеко */
             float dt = LOOP_MS / 1000.0f;
-            /* Знак по вертикали проверен на плате: опускаете часы — курсор вниз. */
+            /* опускаете верхний край — курсор вниз */
             dx = -yaw * dt * k * accel;
-            dy = pitch * dt * k * accel;
+            dy = -pitch * dt * k * accel;
         }
         if (st->mouse_invert_x) dx = -dx;
         if (st->mouse_invert_y) dy = -dy;

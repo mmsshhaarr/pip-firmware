@@ -14,13 +14,15 @@ static void tick(lv_timer_t *t)
         lv_label_set_text(s_angles, "Гироскоп не найден");
         return;
     }
-    /* углы наклона по осям X и Y (в градусах) */
-    float roll = atan2f(a[0], a[2]) * 57.2958f;
-    float pitch = atan2f(a[1], a[2]) * 57.2958f;
+    /* Ось X датчика — к верхнему краю экрана, Y — к левому (см. пример Waveshare).
+     * roll — наклон влево/вправо, pitch — вперёд/назад, в градусах. */
+    float roll = atan2f(-a[1], a[2]) * 57.2958f;
+    float pitch = atan2f(a[0], a[2]) * 57.2958f;
     s_fx += 0.25f * (a[0] - s_fx);
     s_fy += 0.25f * (a[1] - s_fy);
     int r = 160;   /* радиус хода пузырька */
-    int x = (int)(s_fx * r), y = (int)(s_fy * r);
+    /* пузырёк всплывает к приподнятому краю */
+    int x = (int)(-s_fy * r), y = (int)(-s_fx * r);
     float d = sqrtf((float)(x * x + y * y));
     if (d > r) {
         x = (int)(x * r / d);
