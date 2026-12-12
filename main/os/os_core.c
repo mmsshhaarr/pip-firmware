@@ -346,7 +346,7 @@ static void face_long_cb(lv_event_t *e)
     if (pip_pet_sleeping()) pip_pet_do(PIP_PET_SLEEP, NULL);   /* заговорили — проснулся */
     if (!pip_assistant_configured()) {
         face_demo_emotion();
-        if (!s_ai_told) {
+        if (PIP_ENABLE_ASSISTANT && !s_ai_told) {
             s_ai_told = true;
             pip_toast("Чтобы говорить с PIP, настройте «Помощник» в приложениях");
         }

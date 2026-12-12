@@ -102,6 +102,12 @@ void pip_face_react(pip_emotion_t e, uint32_t ms); /* эмоция на врем
 void pip_face_look(float x, float y);              /* −1..1, куда смотрят зрачки */
 const char *pip_emotion_name(pip_emotion_t e);
 
+/* Голосовой помощник пока заморожен (решение Михаила, 12.12.2026): код остаётся,
+ * но не запускается и не виден в приложениях. Включить — поставить 1. */
+#ifndef PIP_ENABLE_ASSISTANT
+#define PIP_ENABLE_ASSISTANT 0
+#endif
+
 /* ---------- Голосовой помощник (os/assistant.c) ----------
  * Держите глаза на главном экране → запись → Groq Whisper (текст) → Claude (ответ). */
 typedef enum {
