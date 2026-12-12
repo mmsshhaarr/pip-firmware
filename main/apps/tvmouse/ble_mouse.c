@@ -235,9 +235,14 @@ static esp_err_t setup_gap(void)
     return esp_ble_gap_config_adv_data(&adv);
 }
 
-void ble_mouse_start(void)
+static volatile bool s_starting, s_forget_pending, s_failed;
+static void forget_now(void);
+
+/* Запуск Bluetooth занимает 1–2 секунды и требует большого стека, поэтому
+ * идёт в своей задаче: экран приложения открывается сразу и пишет
+ * «Bluetooth запускается…», пока стек не поднимется. */
+static void bt_start_sync(void)
 {
-    if (s_started) return;
     esp_err_t err;
     ESP_LOGI(TAG, "bt start: internal free %u (largest %u), dma free %u",
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
@@ -250,6 +255,7 @@ void ble_mouse_start(void)
         (err = esp_bluedroid_init()) != ESP_OK ||
         (err = esp_bluedroid_enable()) != ESP_OK) {
         ESP_LOGE(TAG, "bluetooth init failed: %s", esp_err_to_name(err));
+        s_failed = true;
         return;
     }
     esp_ble_gap_register_callback(gap_cb);
@@ -260,12 +266,42 @@ void ble_mouse_start(void)
     err = esp_hidd_dev_init(&s_hid_cfg, ESP_HID_TRANSPORT_BLE, hidd_cb, &s_dev);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "hid init failed: %s", esp_err_to_name(err));
+        s_failed = true;
         return;
     }
     s_queue = xQueueCreate(16, sizeof(hid_ev_t));
     xTaskCreate(hid_tx_task, "hid_tx", 4096, NULL, 6, NULL);
     s_started = true;
     ESP_LOGI(TAG, "bt started: internal free %u", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
+}
+
+static void bt_start_task(void *arg)
+{
+    bt_start_sync();
+    if (s_started && s_forget_pending) forget_now();
+    s_forget_pending = false;
+    s_starting = false;
+    vTaskDelete(NULL);
+}
+
+void ble_mouse_start(void)
+{
+    if (s_started || s_starting || s_failed) return;
+    s_starting = true;
+    if (xTaskCreatePinnedToCore(bt_start_task, "bt_start", 8192, NULL, 5, NULL, 0) != pdPASS) {
+        ESP_LOGE(TAG, "no memory for bt_start task");
+        s_starting = false;
+    }
+}
+
+bool ble_mouse_starting(void)
+{
+    return s_starting;
+}
+
+bool ble_mouse_failed(void)
+{
+    return s_failed;
 }
 
 bool ble_mouse_started(void)
@@ -389,13 +425,8 @@ void ble_mouse_key(uint8_t keycode)
     post(EV_KEY, keycode);
 }
 
-void ble_mouse_forget_all(void)
+static void forget_now(void)
 {
-    if (!s_started) {
-        /* Bluetooth ещё не запущен — запустим, чтобы прочитать список пар */
-        ble_mouse_start();
-        if (!s_started) return;
-    }
     int n = esp_ble_get_bond_device_num();
     if (n <= 0) return;
     esp_ble_bond_dev_t *list = calloc(n, sizeof(esp_ble_bond_dev_t));
@@ -404,4 +435,15 @@ void ble_mouse_forget_all(void)
         for (int i = 0; i < n; i++) esp_ble_remove_bond_device(list[i].bd_addr);
     }
     free(list);
+}
+
+void ble_mouse_forget_all(void)
+{
+    if (s_started) {
+        forget_now();
+        return;
+    }
+    /* Bluetooth ещё не запущен — забудем пары сразу после запуска */
+    s_forget_pending = true;
+    ble_mouse_start();
 }
