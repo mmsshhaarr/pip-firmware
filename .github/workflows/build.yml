@@ -37,7 +37,7 @@ jobs:
         shell: bash
         run: |
           # Ошибки компилятора — в аннотации, чтобы их было видно на странице запуска
-          grep -E '(error:|undefined reference|multiple definition|overflow|ld: |\.ld:|will not fit)' build.log | grep -v -- '-Werror' | cut -c1-400 | head -40 | while IFS= read -r line; do
+          cat build.log build/log/idf_py_std*_output_* 2>/dev/null | grep -E '(error:|undefined reference|multiple definition|overflow|will not fit|section .* is not)' | sed 's/\x1b\[[0-9;]*m//g' | sort -u | grep -v -- '-Werror' | cut -c1-400 | head -40 | while IFS= read -r line; do
             echo "::error::${line}"
           done
 
