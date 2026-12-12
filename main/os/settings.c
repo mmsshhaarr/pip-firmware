@@ -53,7 +53,7 @@ void pip_settings_load(void)
     if (nvs_get_u8(h, "m_speed", &u8) == ESP_OK && u8 >= 1 && u8 <= 10) s_settings.mouse_speed = u8;
     if (nvs_get_u8(h, "m_invx", &u8) == ESP_OK) s_settings.mouse_invert_x = u8;
     if (nvs_get_u8(h, "m_invy", &u8) == ESP_OK) s_settings.mouse_invert_y = u8;
-    if (nvs_get_u8(h, "m_mode", &u8) == ESP_OK && u8 <= 1) s_settings.mouse_mode = u8;
+    if (nvs_get_u8(h, "m_mode", &u8) == ESP_OK && u8 <= 2) s_settings.mouse_mode = u8;
     nvs_close(h);
 }
 
