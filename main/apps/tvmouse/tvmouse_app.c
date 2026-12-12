@@ -359,7 +359,9 @@ static lv_obj_t *small_btn(lv_obj_t *scr, int x, int y, const char *sym, lv_even
 static void ui_tick(lv_timer_t *t)
 {
     if (!ble_mouse_started()) {
-        lv_label_set_text(s_status, LV_SYMBOL_WARNING " Bluetooth не запустился");
+        lv_obj_set_style_text_color(s_status, lv_color_hex(0xFF9F0A), 0);
+        lv_label_set_text(s_status, ble_mouse_failed() ? LV_SYMBOL_WARNING " Bluetooth не запустился"
+                                                       : LV_SYMBOL_BLUETOOTH " Bluetooth запускается…");
         return;
     }
     if (ble_mouse_connected()) {
