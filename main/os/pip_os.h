@@ -109,7 +109,7 @@ typedef struct {
     uint8_t  mouse_speed;       /* 1..10 */
     bool     mouse_invert_x;
     bool     mouse_invert_y;
-    uint8_t  mouse_mode;        /* 0 = поворот руки (гироскоп), 1 = наклон (джойстик) */
+    uint8_t  mouse_mode;        /* 0 = поворот руки (гироскоп), 1 = наклон (джойстик), 2 = палец (тачпад) */
 } pip_settings_t;
 
 typedef struct {

@@ -125,6 +125,10 @@ static void motion_task(void *arg)
         }
 
         const pip_settings_t *st = pip_settings();
+        if (st->mouse_mode == 2) {      /* режим «Палец»: курсор ведёт сенсорный круг */
+            acc_x = acc_y = 0;
+            continue;
+        }
         float dx, dy;
         if (st->mouse_mode == 1) {
             /* ---- Наклон: как джойстик. Чем сильнее наклон от исходного
@@ -181,12 +185,75 @@ static void motion_task(void *arg)
 /* Сенсорный круг                                                     */
 /* ------------------------------------------------------------------ */
 
+/* Режим «Палец»: круг работает как тачпад ноутбука */
+static lv_point_t s_last;
+static float s_fx, s_fy;
+
+static void touchpad_event(lv_event_code_t code, lv_point_t p)
+{
+    switch (code) {
+    case LV_EVENT_PRESSED:
+        s_start = s_last = p;
+        s_fx = s_fy = 0;
+        s_moved = s_dragging = false;
+        break;
+    case LV_EVENT_PRESSING: {
+        int32_t sx = p.x - s_start.x, sy = p.y - s_start.y;
+        if (!s_moved && (sx * sx + sy * sy) > 10 * 10) s_moved = true;
+        if (s_moved || s_dragging) {
+            const pip_settings_t *st = pip_settings();
+            float k = 0.5f * st->mouse_speed;            /* скорость 5 → 2.5 пикселя ТВ на пиксель */
+            float dx = (p.x - s_last.x) * k, dy = (p.y - s_last.y) * k;
+            float sp = sqrtf(dx * dx + dy * dy);
+            if (sp > 12) { dx *= 1.5f; dy *= 1.5f; }      /* быстрое движение — дальше */
+            if (st->mouse_invert_x) dx = -dx;
+            if (st->mouse_invert_y) dy = -dy;
+            s_fx += dx;
+            s_fy += dy;
+            int ix = (int)s_fx, iy = (int)s_fy;
+            if (ix || iy) {
+                ix = ix > 127 ? 127 : (ix < -127 ? -127 : ix);
+                iy = iy > 127 ? 127 : (iy < -127 ? -127 : iy);
+                s_fx -= ix;
+                s_fy -= iy;
+                ble_mouse_move((int8_t)ix, (int8_t)iy, 0);
+            }
+        }
+        s_last = p;
+        break;
+    }
+    case LV_EVENT_LONG_PRESSED:
+        if (!s_moved) {                       /* долгое нажатие — зажать кнопку и тащить */
+            s_dragging = true;
+            ble_mouse_buttons(MOUSE_BTN_LEFT);
+            lv_obj_set_style_bg_color(s_pad, lv_color_hex(0x1A3A6B), 0);
+        }
+        break;
+    case LV_EVENT_RELEASED:
+    case LV_EVENT_PRESS_LOST:
+        if (s_dragging) {
+            ble_mouse_buttons(0);
+            lv_obj_set_style_bg_color(s_pad, lv_color_hex(0x1C1C1E), 0);
+        } else if (!s_moved && code == LV_EVENT_RELEASED) {
+            ble_mouse_click(MOUSE_BTN_LEFT);
+        }
+        s_dragging = false;
+        break;
+    default:
+        break;
+    }
+}
+
 static void pad_cb(lv_event_t *e)
 {
     lv_event_code_t code = lv_event_get_code(e);
     lv_indev_t *indev = lv_indev_active();
     lv_point_t p = {0};
     if (indev) lv_indev_get_point(indev, &p);
+    if (pip_settings()->mouse_mode == 2) {
+        touchpad_event(code, p);
+        return;
+    }
 
     switch (code) {
     case LV_EVENT_PRESSED:
@@ -254,14 +321,17 @@ static lv_obj_t *s_mode_label;
 
 static void update_mode_label(void)
 {
-    lv_label_set_text(s_mode_label, pip_settings()->mouse_mode == 1 ? PIP_SYMBOL_CROSSHAIRS " Наклон"
-                                                                    : PIP_SYMBOL_HAND " Поворот");
+    static const char *const k_modes[] = {
+        PIP_SYMBOL_HAND " Поворот", PIP_SYMBOL_CROSSHAIRS " Наклон", PIP_SYMBOL_POINTER " Палец",
+    };
+    uint8_t m = pip_settings()->mouse_mode;
+    lv_label_set_text(s_mode_label, k_modes[m < 3 ? m : 0]);
 }
 
 static void mode_cb(lv_event_t *e)
 {
     pip_settings_t *st = pip_settings();
-    st->mouse_mode = st->mouse_mode ? 0 : 1;
+    st->mouse_mode = (st->mouse_mode + 1) % 3;     /* Поворот → Наклон → Палец */
     pip_settings_save();
     s_recenter = true;
     update_mode_label();
@@ -297,6 +367,8 @@ static void ui_tick(lv_timer_t *t)
         lv_label_set_text(s_status, LV_SYMBOL_BLUETOOTH " Подключено к ТВ");
         if (s_calibrating) lv_label_set_text(s_pad_label, "Калибровка…\nне двигайте часы");
         else if (s_paused) lv_label_set_text(s_pad_label, "Курсор на паузе");
+        else if (pip_settings()->mouse_mode == 2)
+            lv_label_set_text(s_pad_label, "Водите пальцем\nТап — клик\nДолго — перетащить");
         else lv_label_set_text(s_pad_label, "Тап — клик\nСвайп — прокрутка\nДолго — перетащить");
     } else {
         lv_obj_set_style_text_color(s_status, lv_color_hex(0xFF9F0A), 0);
