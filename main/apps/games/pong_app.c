@@ -82,7 +82,7 @@ static void game_over(void)
         pip_sound_tone(659, 100);
         pip_sound_tone(784, 220);
     } else {
-        snprintf(buf, sizeof(buf), "Конец игры\nСчёт %d · рекорд %d\nКоснись — ещё раз", s_score_v, s_best);
+        snprintf(buf, sizeof(buf), "Конец игры\nСчёт %d, рекорд %d\nКоснись — ещё раз", s_score_v, s_best);
     }
     gu_banner_show(s_banner, buf);
 }
