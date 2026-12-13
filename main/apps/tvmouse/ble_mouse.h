@@ -54,5 +54,11 @@ void ble_mouse_click(uint8_t button);
 void ble_mouse_consumer(uint16_t usage);
 /* Нажать и отпустить клавишу клавиатуры (KEY_*). */
 void ble_mouse_key(uint8_t keycode);
+/* Подписаться на события GAP (event = esp_gap_ble_cb_event_t,
+ * param = esp_ble_gap_cb_param_t *). Нужен «Ленте» для поиска устройств:
+ * в Bluedroid обработчик GAP может быть только один, и он здесь. */
+typedef void (*ble_mouse_gap_hook_t)(int event, void *param);
+void ble_mouse_set_gap_hook(ble_mouse_gap_hook_t hook);
+
 /* Удалить все сохранённые пары. */
 void ble_mouse_forget_all(void);
