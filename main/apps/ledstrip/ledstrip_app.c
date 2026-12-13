@@ -154,6 +154,10 @@ static void tick(lv_timer_t *t)
         color = 0x30D158;
         /* применить сохранённую яркость сразу после подключения */
         led_ble_brightness((uint8_t)lv_slider_get_value(s_bright));
+        if (led_ble_on_after_connect()) {
+            s_on = 1;
+            show_power();
+        }
         break;
     case LED_ST_NOT_FOUND: {
         lv_label_set_text(s_status, "Ленты не видно.\nЗакройте LotusLamp X");

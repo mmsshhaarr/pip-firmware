@@ -28,6 +28,8 @@ void led_ble_end(void);
 led_state_t led_ble_state(void);
 const char *led_ble_name(void);          /* имя найденной ленты */
 const char *led_ble_dialect_name(void);  /* вариант протокола */
+/* После подключения лента точно включена (MELK: «приветствие» + включение) */
+bool led_ble_on_after_connect(void);
 /* Имена устройств, увиденных при последнем поиске (для подсказки, если лента не нашлась). */
 void led_ble_seen(char *buf, int n);
 

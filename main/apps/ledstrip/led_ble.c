@@ -501,6 +501,8 @@ static void session(void)
         vTaskDelay(pdMS_TO_TICKS(500));
         write_frame(h2, 3);
         vTaskDelay(pdMS_TO_TICKS(500));
+        /* «7E 04 04» выключает MELK-ленту — сразу включаем обратно */
+        write_frame(k_dialects[s_dialect].on, 9);
     }
     s_state = LED_ST_READY;
     s_restart = false;
@@ -577,6 +579,11 @@ led_state_t led_ble_state(void)
 const char *led_ble_name(void)
 {
     return s_name;
+}
+
+bool led_ble_on_after_connect(void)
+{
+    return k_dialects[s_dialect].handshake;
 }
 
 const char *led_ble_dialect_name(void)
