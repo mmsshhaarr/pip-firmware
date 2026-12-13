@@ -167,7 +167,7 @@ typedef struct {
 static cand_t s_cand;
 static esp_bd_addr_t s_saved_bda;
 static bool s_has_saved;
-static char s_seen[4][20];
+static char s_seen[4][24];
 static int s_seen_n;
 
 /* команды, ждущие отправки (пишет поток LVGL) */
@@ -254,8 +254,7 @@ static void on_scan_result(struct ble_scan_result_evt_param *r)
         bool dup = false;
         for (int i = 0; i < s_seen_n; i++) dup |= !strncmp(s_seen[i], name, sizeof(s_seen[0]) - 1);
         if (!dup) {
-            strncpy(s_seen[s_seen_n], name, sizeof(s_seen[0]) - 1);
-            s_seen[s_seen_n][sizeof(s_seen[0]) - 1] = 0;
+            snprintf(s_seen[s_seen_n], sizeof(s_seen[0]), "%s", name);
             s_seen_n++;
         }
     }
@@ -469,8 +468,7 @@ static void session(void)
     }
     s_state = LED_ST_CONNECTING;
     taskENTER_CRITICAL(&s_mux);
-    strncpy(s_name, s_cand.name, sizeof(s_name) - 1);
-    s_name[sizeof(s_name) - 1] = 0;
+    snprintf(s_name, sizeof(s_name), "%s", s_cand.name);
     taskEXIT_CRITICAL(&s_mux);
     ESP_LOGI(TAG, "connecting to '%s'", s_name);
     xEventGroupClearBits(s_ev, EV_OPEN | EV_OPEN_FAIL | EV_SEARCH | EV_CLOSED);
