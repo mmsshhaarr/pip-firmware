@@ -150,8 +150,18 @@ static void adv_start(void)
     esp_ble_gap_start_advertising(&s_adv_params);
 }
 
+static ble_mouse_gap_hook_t s_gap_hook;
+
+void ble_mouse_set_gap_hook(ble_mouse_gap_hook_t hook)
+{
+    s_gap_hook = hook;
+}
+
 static void gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *param)
 {
+    /* Bluedroid допускает только один обработчик GAP: события поиска
+     * (сканирование для «Ленты») пересылаем дальше. */
+    if (s_gap_hook) s_gap_hook((int)event, param);
     switch (event) {
     case ESP_GAP_BLE_SEC_REQ_EVT:
         esp_ble_gap_security_rsp(param->ble_security.ble_req.bd_addr, true);
@@ -200,6 +210,40 @@ static void hidd_cb(void *handler_args, esp_event_base_t base, int32_t id, void 
     default:
         break;
     }
+}
+
+/* ------------------------------------------------------------------
+ * Фильтр событий GATT-сервера. Bluedroid сообщает серверу о КАЖДОМ
+ * соединении, в том числе о тех, где часы сами подключились к чужому
+ * устройству (например, к контроллеру LED-ленты). Компонент esp_hidd
+ * принял бы такое соединение за телевизор: стал бы шифровать его, а при
+ * отключении ленты решил бы, что отключился ТВ. Поэтому соединения,
+ * где мы — центральное устройство (link_role 0), до HID не доходят.
+ * ------------------------------------------------------------------ */
+#define CENTRAL_PEERS 4
+static esp_bd_addr_t s_central_peer[CENTRAL_PEERS];
+static uint8_t s_central_n, s_central_next;
+
+static bool is_central_peer(const uint8_t *bda)
+{
+    for (int i = 0; i < s_central_n; i++) {
+        if (memcmp(s_central_peer[i], bda, sizeof(esp_bd_addr_t)) == 0) return true;
+    }
+    return false;
+}
+
+static void gatts_cb(esp_gatts_cb_event_t event, esp_gatt_if_t gatts_if, esp_ble_gatts_cb_param_t *param)
+{
+    if (event == ESP_GATTS_CONNECT_EVT && param->connect.link_role == 0) {
+        if (!is_central_peer(param->connect.remote_bda)) {
+            memcpy(s_central_peer[s_central_next], param->connect.remote_bda, sizeof(esp_bd_addr_t));
+            s_central_next = (s_central_next + 1) % CENTRAL_PEERS;
+            if (s_central_n < CENTRAL_PEERS) s_central_n++;
+        }
+        return;
+    }
+    if (event == ESP_GATTS_DISCONNECT_EVT && is_central_peer(param->disconnect.remote_bda)) return;
+    esp_hidd_gatts_event_handler(event, gatts_if, param);
 }
 
 static esp_err_t setup_gap(void)
@@ -262,7 +306,7 @@ static void bt_start_sync(void)
     if ((err = setup_gap()) != ESP_OK) {
         ESP_LOGE(TAG, "gap setup failed: %s", esp_err_to_name(err));
     }
-    esp_ble_gatts_register_callback(esp_hidd_gatts_event_handler);
+    esp_ble_gatts_register_callback(gatts_cb);
     err = esp_hidd_dev_init(&s_hid_cfg, ESP_HID_TRANSPORT_BLE, hidd_cb, &s_dev);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "hid init failed: %s", esp_err_to_name(err));
