@@ -2,10 +2,8 @@
 dependencies:
   idf: ">=5.5.0"
   # Официальный пакет поддержки платы от Waveshare: экран CO5300, тач CST9217, шина I2C
-  # Локальная копия с одной правкой (см. third_party/.../PIP_PATCH.md)
   waveshare/esp32_s3_touch_amoled_1_75c:
     version: "^3.0.0"
-    override_path: "../third_party/esp32_s3_touch_amoled_1_75c"
   # Драйвер гироскопа/акселерометра QMI8658 от Waveshare
   waveshare/qmi8658:
     version: "^2.0.0"
