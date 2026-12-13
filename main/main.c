@@ -54,7 +54,7 @@ void app_main(void)
     pip_settings_load();
 
     ESP_LOGI(TAG, "%s %s starting", PIP_OS_NAME, PIP_OS_VERSION);
-    /* Как bsp_display_start(), но задача LVGL получает стек 16 КБ (вместо 8)
+    /* Как bsp_display_start(), но задача LVGL получает стек 12 КБ (вместо 8)
      * и живёт на ядре 1 — Bluetooth и Wi-Fi работают на ядре 0. */
     bsp_display_cfg_t disp_cfg = {
         .lv_adapter_cfg = ESP_LV_ADAPTER_DEFAULT_CONFIG(),
@@ -62,7 +62,7 @@ void app_main(void)
         .tear_avoid_mode = ESP_LV_ADAPTER_TEAR_AVOID_MODE_NONE,
         .touch_flags = {.swap_xy = 0, .mirror_x = 1, .mirror_y = 1},
     };
-    disp_cfg.lv_adapter_cfg.task_stack_size = 16 * 1024;
+    disp_cfg.lv_adapter_cfg.task_stack_size = 12 * 1024;
     disp_cfg.lv_adapter_cfg.task_core_id = 1;
     if (!bsp_display_start_with_config(&disp_cfg)) {
         ESP_LOGE(TAG, "display init failed");
