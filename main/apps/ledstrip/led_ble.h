@@ -21,6 +21,17 @@ typedef enum {
     LED_ST_FAILED,      /* Bluetooth не запустился */
 } led_state_t;
 
+/* Варианты протокола, которые можно задать заранее (см. led_ble.c) */
+#define LED_DIALECT_AUTO    (-1)
+#define LED_DIALECT_ELK     0
+#define LED_DIALECT_MELK_OX 3   /* MELK-OA10/OC10/OF10 */
+
+/* Какое устройство искать: начало имени в эфире (NULL — любое подходящее)
+ * и вариант протокола (LED_DIALECT_AUTO — по имени). Вызывать до led_ble_begin(). */
+void led_ble_set_target(const char *name_prefix, int dialect);
+/* Сколько команд ушло успешно / с ошибкой (для отладки на экране) */
+void led_ble_stats(uint32_t *ok, uint32_t *err);
+
 /* Начать работу (поиск + подключение) / закончить (отключиться). */
 void led_ble_begin(void);
 void led_ble_end(void);
@@ -46,3 +57,7 @@ void led_ble_speed(uint8_t percent);       /* 0..100 */
 void led_ble_effect(int index);            /* индекс в списке эффектов */
 int led_ble_effect_count(void);
 const char *led_ble_effect_name(int index);
+
+/* Экран управления лентой (ledstrip_app.c): title — имя для экрана («Лампа диван»),
+ * ble_prefix и dialect — как в led_ble_set_target(). */
+void ledstrip_open(const char *title, const char *ble_prefix, int dialect);

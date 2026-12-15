@@ -22,7 +22,7 @@ extern "C" {
 #endif
 
 #define PIP_OS_NAME     "PIP OS"
-#define PIP_OS_VERSION  "0.9.0"
+#define PIP_OS_VERSION  "0.10.0"
 #define PIP_SCREEN_SIZE 466           /* круглый экран 466×466 */
 #define PIP_CENTER      (PIP_SCREEN_SIZE / 2)
 
@@ -68,9 +68,14 @@ typedef struct pip_app {
     bool (*on_back)(void);
 } pip_app_t;
 
-/* Список всех приложений (apps/apps.c) */
+/* Списки для экранов «Приложения» и «Игры» (apps/apps.c) */
 extern const pip_app_t *const pip_apps[];
 extern const size_t pip_apps_count;
+extern const pip_app_t *const pip_games[];
+extern const size_t pip_games_count;
+
+/* Экран «Дом»: умные устройства по комнатам (apps/home/home.c) */
+void pip_home_build(lv_obj_t *tile);
 
 void pip_os_start(void);                 /* построить домашний экран */
 void pip_app_open(const pip_app_t *app);
