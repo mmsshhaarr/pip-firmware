@@ -481,6 +481,38 @@ static void face_mood(void)
 static lv_obj_t *s_tiles;
 static lv_obj_t *s_tile_face;
 
+/* Экран-сетка круглых значков (игры, приложения) */
+static void build_grid(lv_obj_t *tile, const char *title_text, const pip_app_t *const *list, size_t n)
+{
+    lv_obj_t *title = pip_label(tile, &pip_font_20, 0x9A9AA0, title_text);
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 26);
+    lv_obj_t *grid = lv_obj_create(tile);
+    lv_obj_remove_style_all(grid);
+    lv_obj_set_size(grid, 360, PIP_SCREEN_SIZE - 60);
+    lv_obj_align(grid, LV_ALIGN_TOP_MID, 0, 60);
+    lv_obj_set_style_pad_top(grid, 40, 0);
+    lv_obj_set_style_pad_bottom(grid, 110, 0);
+    lv_obj_set_style_pad_row(grid, 6, 0);
+    lv_obj_set_flex_flow(grid, LV_FLEX_FLOW_ROW_WRAP);
+    lv_obj_set_flex_align(grid, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+    lv_obj_set_scroll_dir(grid, LV_DIR_VER);
+    lv_obj_set_scrollbar_mode(grid, LV_SCROLLBAR_MODE_OFF);
+
+    for (size_t i = 0; i < n; i++) {
+        const pip_app_t *app = list[i];
+        lv_obj_t *item = lv_obj_create(grid);
+        lv_obj_remove_style_all(item);
+        lv_obj_set_size(item, 116, 124);
+        lv_obj_remove_flag(item, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_add_flag(item, LV_OBJ_FLAG_EVENT_BUBBLE);
+        lv_obj_t *b = pip_round_button(item, 84, app->color, app->icon, &pip_font_icons);
+        lv_obj_align(b, LV_ALIGN_TOP_MID, 0, 2);
+        lv_obj_add_event_cb(b, app_icon_cb, LV_EVENT_SHORT_CLICKED, (void *)app);
+        lv_obj_t *l = pip_label(item, &pip_font_20, 0xD0D0D0, app->name);
+        lv_obj_align(l, LV_ALIGN_TOP_MID, 0, 92);
+    }
+}
+
 static void build_home(void)
 {
     s_home = lv_obj_create(NULL);
@@ -488,12 +520,14 @@ static void build_home(void)
     lv_obj_remove_flag(s_home, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_event_cb(s_home, screen_loaded_cb, LV_EVENT_SCREEN_LOADED, NULL);
 
-    /* Два экрана, листаются пальцем: 0 — часы с «лицом», 1 — приложения */
+    /* Экраны листаются пальцем: 0 — часы с «лицом», 1 — дом, 2 — игры, 3 — приложения */
     s_tiles = lv_tileview_create(s_home);
     lv_obj_set_style_bg_opa(s_tiles, LV_OPA_TRANSP, 0);
     lv_obj_set_scrollbar_mode(s_tiles, LV_SCROLLBAR_MODE_OFF);
     s_tile_face = lv_tileview_add_tile(s_tiles, 0, 0, LV_DIR_RIGHT);
-    lv_obj_t *t_apps = lv_tileview_add_tile(s_tiles, 1, 0, LV_DIR_LEFT);
+    lv_obj_t *t_home = lv_tileview_add_tile(s_tiles, 1, 0, LV_DIR_LEFT | LV_DIR_RIGHT);
+    lv_obj_t *t_games = lv_tileview_add_tile(s_tiles, 2, 0, LV_DIR_LEFT | LV_DIR_RIGHT);
+    lv_obj_t *t_apps = lv_tileview_add_tile(s_tiles, 3, 0, LV_DIR_LEFT);
 
     /* ---- экран 1: лицо и часы ---- */
     lv_obj_t *face = pip_face_create(s_tile_face);
@@ -509,7 +543,7 @@ static void build_home(void)
     lv_obj_align(s_status, LV_ALIGN_TOP_MID, 0, 18);
     s_date = pip_label(s_tile_face, &pip_font_20, 0x8AB4F8, "");
     lv_obj_align(s_date, LV_ALIGN_BOTTOM_MID, 0, -62);
-    s_date_hint = pip_label(s_tile_face, &pip_font_20, 0x55555C, "приложения " LV_SYMBOL_RIGHT);
+    s_date_hint = pip_label(s_tile_face, &pip_font_20, 0x55555C, "дом и игры " LV_SYMBOL_RIGHT);
     lv_obj_align(s_date_hint, LV_ALIGN_BOTTOM_MID, 0, -30);
 
     /* Окошко помощника: «Слушаю…», «Думаю…» или ответ. Касание — спрятать. */
@@ -547,34 +581,10 @@ static void build_home(void)
     care_build(s_tile_face);
     lv_obj_add_event_cb(s_tile_face, face_tile_gesture_cb, LV_EVENT_GESTURE, NULL);
 
-    /* ---- экран 2: сетка приложений ---- */
-    lv_obj_t *title = pip_label(t_apps, &pip_font_20, 0x9A9AA0, "Приложения");
-    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 26);
-    lv_obj_t *grid = lv_obj_create(t_apps);
-    lv_obj_remove_style_all(grid);
-    lv_obj_set_size(grid, 360, PIP_SCREEN_SIZE - 60);
-    lv_obj_align(grid, LV_ALIGN_TOP_MID, 0, 60);
-    lv_obj_set_style_pad_top(grid, 40, 0);
-    lv_obj_set_style_pad_bottom(grid, 110, 0);
-    lv_obj_set_style_pad_row(grid, 6, 0);
-    lv_obj_set_flex_flow(grid, LV_FLEX_FLOW_ROW_WRAP);
-    lv_obj_set_flex_align(grid, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
-    lv_obj_set_scroll_dir(grid, LV_DIR_VER);
-    lv_obj_set_scrollbar_mode(grid, LV_SCROLLBAR_MODE_OFF);
-
-    for (size_t i = 0; i < pip_apps_count; i++) {
-        const pip_app_t *app = pip_apps[i];
-        lv_obj_t *item = lv_obj_create(grid);
-        lv_obj_remove_style_all(item);
-        lv_obj_set_size(item, 116, 124);
-        lv_obj_remove_flag(item, LV_OBJ_FLAG_SCROLLABLE);
-        lv_obj_add_flag(item, LV_OBJ_FLAG_EVENT_BUBBLE);
-        lv_obj_t *b = pip_round_button(item, 84, app->color, app->icon, &pip_font_icons);
-        lv_obj_align(b, LV_ALIGN_TOP_MID, 0, 2);
-        lv_obj_add_event_cb(b, app_icon_cb, LV_EVENT_SHORT_CLICKED, (void *)app);
-        lv_obj_t *l = pip_label(item, &pip_font_20, 0xD0D0D0, app->name);
-        lv_obj_align(l, LV_ALIGN_TOP_MID, 0, 92);
-    }
+    /* ---- экраны 2–4: умный дом, игры, приложения ---- */
+    pip_home_build(t_home);
+    build_grid(t_games, "Игры", pip_games, pip_games_count);
+    build_grid(t_apps, "Приложения", pip_apps, pip_apps_count);
 
     update_home();
     face_mood();

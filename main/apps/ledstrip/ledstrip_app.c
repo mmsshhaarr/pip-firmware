@@ -15,6 +15,8 @@
 #include "pip_os.h"
 #include "led_ble.h"
 
+extern const pip_app_t ledstrip_app;
+
 static lv_obj_t *s_status, *s_power, *s_fx_btn, *s_fx_label, *s_bright, *s_speed;
 static lv_obj_t *s_dots[11];
 static lv_timer_t *s_timer;
@@ -22,6 +24,8 @@ static int s_on = -1;          /* -1 — неизвестно, 0 — выклю�
 static int s_fx = -1;          /* текущий эффект, -1 — сплошной цвет */
 static int s_sel = -1;         /* выбранный цветной кружок */
 static led_state_t s_shown = (led_state_t)-1;
+static uint32_t s_shown_ok = UINT32_MAX;
+static const char *s_title;    /* «Лампа диван»; NULL — показывать имя из эфира */
 
 static const uint32_t k_colors[11] = {
     0xFF0000, 0xFF4000, 0xFFB000, 0x80FF00, 0x00FF20, 0x00FFD0,
@@ -135,6 +139,15 @@ static void status_long_cb(lv_event_t *e)
 static void tick(lv_timer_t *t)
 {
     led_state_t st = led_ble_state();
+    uint32_t ok, err;
+    led_ble_stats(&ok, &err);
+    if (st == LED_ST_READY && s_shown == LED_ST_READY && ok != s_shown_ok) {
+        /* обновить счётчик отправленных команд */
+        s_shown_ok = ok;
+        lv_label_set_text_fmt(s_status, "%s\n%s, команд %u%s", s_title ? s_title : led_ble_name(),
+                              led_ble_dialect_name(), (unsigned)ok, err ? ", есть ошибки" : "");
+        return;
+    }
     if (st == s_shown) return;
     s_shown = st;
     uint32_t color = 0x9A9AA0;
@@ -144,13 +157,15 @@ static void tick(lv_timer_t *t)
         lv_label_set_text(s_status, "Запуск Bluetooth…");
         break;
     case LED_ST_SCANNING:
-        lv_label_set_text(s_status, "Ищу ленту…");
+        lv_label_set_text_fmt(s_status, "Ищу\n%s…", s_title ? s_title : "ленту");
         break;
     case LED_ST_CONNECTING:
         lv_label_set_text_fmt(s_status, "Подключаюсь\n%s", led_ble_name());
         break;
     case LED_ST_READY:
-        lv_label_set_text_fmt(s_status, LV_SYMBOL_BLUETOOTH " %s\n%s", led_ble_name(), led_ble_dialect_name());
+        lv_label_set_text_fmt(s_status, LV_SYMBOL_BLUETOOTH " %s\n%s", s_title ? s_title : led_ble_name(),
+                              led_ble_dialect_name());
+        s_shown_ok = UINT32_MAX;
         color = 0x30D158;
         /* применить сохранённую яркость сразу после подключения */
         led_ble_brightness((uint8_t)lv_slider_get_value(s_bright));
@@ -254,6 +269,14 @@ static void ledstrip_create(lv_obj_t *scr)
 
     tick(NULL);
     s_timer = lv_timer_create(tick, 300, NULL);
+}
+
+/* Открыть экран управления для конкретного устройства (экран «Дом») */
+void ledstrip_open(const char *title, const char *ble_prefix, int dialect)
+{
+    s_title = title;
+    led_ble_set_target(ble_prefix, dialect);
+    pip_app_open(&ledstrip_app);
 }
 
 static void ledstrip_destroy(void)

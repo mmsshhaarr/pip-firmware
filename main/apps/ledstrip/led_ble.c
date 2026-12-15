@@ -63,7 +63,8 @@ typedef struct {
 
 #define FX(a) a, (uint8_t)(sizeof(a) / sizeof(a[0]))
 
-enum { D_CLASSIC, D_07, D_DDM, D_MELK_OX, D_MELK, D_LEDBLE, D_COUNT };
+enum { D_CLASSIC = LED_DIALECT_ELK, D_07, D_DDM, D_MELK_OX = LED_DIALECT_MELK_OX, D_MELK, D_LEDBLE, D_COUNT };
+_Static_assert(D_07 == 1 && D_MELK_OX == 3, "dialect numbers must match led_ble.h");
 
 static const dialect_t k_dialects[D_COUNT] = {
     [D_CLASSIC] = {"ELK-BLEDOM",
@@ -150,6 +151,10 @@ static volatile bool s_connected;
 static volatile bool s_restart;   /* «искать заново»: закрыть соединение и начать поиск */
 static esp_gatt_if_t s_gattc_if = ESP_GATT_IF_NONE;
 static uint16_t s_conn_id, s_handle;
+static esp_gatt_write_type_t s_write_type = ESP_GATT_WRITE_TYPE_NO_RSP;
+static const char *s_target_prefix;   /* искать только устройства с таким началом имени */
+static int s_target_dialect = -1;     /* известный вариант протокола устройства, -1 — по имени */
+static uint32_t s_writes_ok, s_writes_err;
 static int s_dialect = D_CLASSIC;
 static char s_name[24];
 
@@ -238,6 +243,8 @@ static void on_scan_result(struct ble_scan_result_evt_param *r)
     int score = -1000;
     if (saved) {
         score = 1000;
+    } else if (name[0] && s_target_prefix) {
+        if (!strncasecmp(name, s_target_prefix, strlen(s_target_prefix))) score = r->rssi;
     } else if (name[0]) {
         for (size_t i = 0; i < sizeof(k_prefixes) / sizeof(k_prefixes[0]); i++) {
             if (!strncasecmp(name, k_prefixes[i], strlen(k_prefixes[i]))) {
@@ -247,7 +254,7 @@ static void on_scan_result(struct ble_scan_result_evt_param *r)
         }
     }
     /* без подходящего имени, но со службой 0xFFF0 — запасной вариант */
-    if (score == -1000 && uuid16_listed(r->ble_adv, len, 0xFFF0)) score = r->rssi - 40;
+    if (score == -1000 && !s_target_prefix && uuid16_listed(r->ble_adv, len, 0xFFF0)) score = r->rssi - 40;
 
     taskENTER_CRITICAL(&s_mux);
     if (name[0] && s_seen_n < 4) {
@@ -371,8 +378,16 @@ static void write_frame(const uint8_t *f, int len)
     uint8_t buf[9];
     memcpy(buf, f, len);
     esp_err_t err = esp_ble_gattc_write_char(s_gattc_if, s_conn_id, s_handle, len, buf,
-                                             ESP_GATT_WRITE_TYPE_NO_RSP, ESP_GATT_AUTH_REQ_NONE);
-    if (err != ESP_OK) ESP_LOGW(TAG, "write failed: %s", esp_err_to_name(err));
+                                             s_write_type, ESP_GATT_AUTH_REQ_NONE);
+    char hex[32] = "";
+    for (int i = 0; i < len; i++) snprintf(hex + i * 3, sizeof(hex) - i * 3, "%02X ", f[i]);
+    if (err == ESP_OK) {
+        s_writes_ok++;
+        ESP_LOGI(TAG, "tx %s(%s)", hex, s_write_type == ESP_GATT_WRITE_TYPE_NO_RSP ? "no-rsp" : "rsp");
+    } else {
+        s_writes_err++;
+        ESP_LOGW(TAG, "tx %sfailed: %s", hex, esp_err_to_name(err));
+    }
     vTaskDelay(pdMS_TO_TICKS(k_dialects[s_dialect].gap_ms));
 }
 
@@ -424,7 +439,10 @@ static bool find_write_char(void)
         if (esp_ble_gattc_get_char_by_uuid(s_gattc_if, s_conn_id, 1, 0xFFFF, u, &el, &count) == ESP_GATT_OK &&
             count > 0) {
             s_handle = el.char_handle;
-            ESP_LOGI(TAG, "write char 0x%04X handle %u", uuids[i], s_handle);
+            /* без ответа — если характеристика это умеет, иначе обычная запись */
+            s_write_type = (el.properties & ESP_GATT_CHAR_PROP_BIT_WRITE_NR) ? ESP_GATT_WRITE_TYPE_NO_RSP
+                                                                             : ESP_GATT_WRITE_TYPE_RSP;
+            ESP_LOGI(TAG, "write char 0x%04X handle %u props 0x%02X", uuids[i], s_handle, el.properties);
             return true;
         }
     }
@@ -492,15 +510,18 @@ static void session(void)
         goto close;
     }
     if (!s_cand.saved) save_bda(s_cand.bda, s_cand.type);
-    uint32_t forced = pip_store_get("led_dia", 0xFF);
-    s_dialect = forced < D_COUNT ? (int)forced : dialect_for_name(s_name);
+    uint32_t forced = pip_store_get("led_dia2", 0xFF);
+    if (forced < D_COUNT) s_dialect = (int)forced;
+    else if (s_target_dialect >= 0 && s_target_dialect < D_COUNT) s_dialect = s_target_dialect;
+    else s_dialect = dialect_for_name(s_name);
     ESP_LOGI(TAG, "dialect %s", k_dialects[s_dialect].name);
     if (k_dialects[s_dialect].handshake) {
         static const uint8_t h1[] = {0x7E, 0x07, 0x83}, h2[] = {0x7E, 0x04, 0x04};
+        /* как в elkbledom: секунда между кадрами «приветствия» */
         write_frame(h1, 3);
-        vTaskDelay(pdMS_TO_TICKS(500));
+        vTaskDelay(pdMS_TO_TICKS(1000));
         write_frame(h2, 3);
-        vTaskDelay(pdMS_TO_TICKS(500));
+        vTaskDelay(pdMS_TO_TICKS(1000));
         /* «7E 04 04» выключает MELK-ленту — сразу включаем обратно */
         write_frame(k_dialects[s_dialect].on, 9);
     }
@@ -581,6 +602,18 @@ const char *led_ble_name(void)
     return s_name;
 }
 
+void led_ble_set_target(const char *name_prefix, int dialect)
+{
+    s_target_prefix = name_prefix;
+    s_target_dialect = dialect;
+}
+
+void led_ble_stats(uint32_t *ok, uint32_t *err)
+{
+    *ok = s_writes_ok;
+    *err = s_writes_err;
+}
+
 bool led_ble_on_after_connect(void)
 {
     return k_dialects[s_dialect].handshake;
@@ -605,7 +638,7 @@ void led_ble_seen(char *buf, int n)
 void led_ble_forget(void)
 {
     pip_store_set("led_b", 0);
-    pip_store_set("led_dia", 0xFF);
+    pip_store_set("led_dia2", 0xFF);
     s_has_saved = false;
     s_restart = true;      /* задача закроет соединение и начнёт поиск заново */
     if (s_ev) xEventGroupSetBits(s_ev, EV_KICK);
@@ -614,7 +647,7 @@ void led_ble_forget(void)
 void led_ble_next_dialect(void)
 {
     s_dialect = (s_dialect + 1) % D_COUNT;
-    pip_store_set("led_dia", s_dialect);
+    pip_store_set("led_dia2", s_dialect);
 }
 
 static void kick(void)
