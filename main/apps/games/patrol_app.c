@@ -18,8 +18,8 @@
  *
  * Оружие (капсулы из сбитых врагов): Б — бластер, В — веер, Л — луч,
  * Р — ракеты, П — плазма (пробивает насквозь), М — молния (бьёт цепочкой).
- * Та же капсула ещё раз или «+» — уровень оружия (до III). Щ — щит,
- * ♥ — жизнь. Попадание по кораблю снимает один уровень оружия.
+ * Оружие действует 8 секунд (дуга по краю экрана), та же капсула ещё
+ * раз — время заново. Щ — щит, ♥ — жизнь. Попадание отнимает оружие.
  *
  * Управление: ведите пальцем в любом месте экрана (корабль повторяет
  * движение пальца) или наклоном часов — переключается долгим нажатием
@@ -51,7 +51,7 @@
 #define SHIELD_TIME  9.0f
 #define LIVES_START  3
 #define LIVES_MAX    5
-#define WLVL_MAX     3
+#define WEAPON_TIME  8.0f     /* сколько секунд действует подобранное оружие */
 #define EDGE_ARC_R   226
 #define N_ZONES      5
 #define EN_SKINS     5
@@ -60,7 +60,7 @@ typedef enum { ST_READY, ST_PLAY, ST_DEAD, ST_OVER } state_t;
 
 /* оружие и капсулы: первые W_COUNT — виды оружия */
 enum { W_BLASTER, W_SPREAD, W_LASER, W_ROCKET, W_PLASMA, W_ZAP, W_COUNT };
-enum { PU_POWER = W_COUNT, PU_SHIELD, PU_LIFE, PU_KINDS };
+enum { PU_SHIELD = W_COUNT, PU_LIFE, PU_KINDS };
 
 /* враги */
 enum { E_ZIG, E_DIVER, E_DRONE, E_SNIPER, E_KAMI, E_TANK, E_KINDS };
@@ -80,15 +80,14 @@ typedef struct {
 } ent_t;
 
 static const uint32_t PU_COLOR[PU_KINDS] = {
-    0xFFD60A, 0xFF9F0A, 0x64D2FF, 0xFF6B3D, 0xBF5AF2, 0xE8E8FF, 0xFFFFFF, 0x30D158, 0xFF375F,
+    0xFFD60A, 0xFF9F0A, 0x64D2FF, 0xFF6B3D, 0xBF5AF2, 0xE8E8FF, 0x30D158, 0xFF375F,
 };
 static const char *const PU_TEXT[PU_KINDS] = {
-    "Б", "В", "Л", "Р", "П", "М", "+", "Щ", PIP_SYMBOL_HEART,
+    "Б", "В", "Л", "Р", "П", "М", "Щ", PIP_SYMBOL_HEART,
 };
 static const char *const W_NAME[W_COUNT] = {
     "Бластер", "Веер", "Луч", "Ракеты", "Плазма", "Молния",
 };
-static const char *const ROMAN[WLVL_MAX + 1] = { "", "I", "II", "III" };
 
 static const int E_SKIN[E_KINDS] = { 0, 0, 1, 2, 3, 4 };
 static const float E_R[E_KINDS] = { 20, 20, 15, 20, 17, 24 };
@@ -156,9 +155,9 @@ static lv_timer_t *s_tick;
 static state_t s_state;
 static uint32_t s_last_ms, s_over_at, s_msg_until;
 static float s_px, s_py;              /* корабль */
-static float s_fire_t, s_rocket_t, s_invuln, s_shield, s_dead_t;
+static float s_fire_t, s_rocket_t, s_weapon_t, s_invuln, s_shield, s_dead_t;
 static float s_lvl_t, s_ob_t, s_en_t, s_sp_t, s_bob, s_laser_snd;
-static int s_weapon, s_wlvl, s_lives_v, s_level, s_score_v, s_best;
+static int s_weapon, s_lives_v, s_level, s_score_v, s_best;
 static bool s_tilt;                   /* управление наклоном */
 static float s_tilt0[2];              /* «ноль» наклона, снятый при старте */
 static float s_drag_fx, s_drag_fy, s_drag_sx, s_drag_sy;
@@ -311,8 +310,7 @@ static void show_msg(const char *text, uint32_t color, uint32_t ms)
 static void weapon_hud(void)
 {
     lv_obj_set_style_arc_color(s_warc, lv_color_hex(PU_COLOR[s_weapon]), LV_PART_INDICATOR);
-    lv_arc_set_angles(s_warc, 0, 120 * s_wlvl - 4);
-    lv_label_set_text_fmt(s_wlbl, "%s %s", W_NAME[s_weapon], ROMAN[s_wlvl]);
+    lv_label_set_text(s_wlbl, W_NAME[s_weapon]);
     lv_obj_set_style_text_color(s_wlbl, lv_color_hex(PU_COLOR[s_weapon]), 0);
 }
 
@@ -383,7 +381,7 @@ static int random_powerup(void)
 {
     float r = frand(0, 1);
     return r < 0.16f ? W_SPREAD : r < 0.29f ? W_LASER : r < 0.42f ? W_ROCKET : r < 0.55f ? W_PLASMA
-         : r < 0.68f ? W_ZAP : r < 0.84f ? PU_POWER : r < 0.95f ? PU_SHIELD : PU_LIFE;
+         : r < 0.72f ? W_ZAP : r < 0.92f ? PU_SHIELD : PU_LIFE;
 }
 
 static void drop_powerup(float x, float y, float chance)
@@ -406,13 +404,10 @@ static void take_powerup(int k)
         hud_update();
         show_msg("+1 жизнь", PU_COLOR[k], 1000);
     } else {
-        if (k == PU_POWER || k == s_weapon) {
-            if (s_wlvl < WLVL_MAX) s_wlvl++;
-            else add_score(100);
-        } else {
-            s_weapon = k;
-        }
-        snprintf(buf, sizeof(buf), "%s %s!", W_NAME[s_weapon], ROMAN[s_wlvl]);
+        /* оружие — на WEAPON_TIME секунд; такое же ещё раз — время заново */
+        s_weapon = k;
+        s_weapon_t = WEAPON_TIME;
+        snprintf(buf, sizeof(buf), "%s!", W_NAME[s_weapon]);
         show_msg(buf, PU_COLOR[s_weapon], 1000);
         weapon_hud();
     }
@@ -762,7 +757,7 @@ static void boss_kill(void)
     for (int i = 0; i < 6; i++)
         boom(x + frand(-80, 80), y + frand(-30, 30), (int)frand(60, 120), i % 2 ? 0xFF453A : 0xFFD60A);
     add_score(500 + 150 * s_bs.type + 300 * loop_n());
-    spawn_powerup(x - 50, y, PU_POWER);
+    spawn_powerup(x - 50, y, W_SPREAD + (int)(esp_random() % (W_COUNT - 1)));
     spawn_powerup(x + 50, y, random_powerup());
     pip_sound_tone(300, 80);
     pip_sound_tone(200, 80);
@@ -933,9 +928,9 @@ static void player_hit(void)
     boom(s_px, s_py, 90, 0x40E0D0);
     pip_sound_tone(400, 60);
     pip_sound_tone(150, 220);
-    /* оружие теряет один уровень; с первого — обратно к бластеру */
-    if (s_wlvl > 1) s_wlvl--;
-    else s_weapon = W_BLASTER;
+    /* оружие пропадает */
+    s_weapon = W_BLASTER;
+    s_weapon_t = 0;
     hud_update();
     if (s_lives_v <= 0) {
         s_state = ST_DEAD;
@@ -966,26 +961,17 @@ static void fire_bullet(float x, float y, float vx, float vy)
 
 static void blaster(void)
 {
-    if (s_wlvl == 1) {
-        fire_bullet(s_px, s_py - 28, 0, -640);
-    } else if (s_wlvl == 2) {
-        fire_bullet(s_px - 7, s_py - 26, 0, -640);
-        fire_bullet(s_px + 7, s_py - 26, 0, -640);
-    } else {
-        fire_bullet(s_px, s_py - 28, 0, -660);
-        fire_bullet(s_px - 12, s_py - 22, -70, -630);
-        fire_bullet(s_px + 12, s_py - 22, 70, -630);
-    }
+    fire_bullet(s_px, s_py - 28, 0, -640);
 }
 
 static void zap_fire(void)
 {
-    int chain = 1 + s_wlvl;
+    int chain = 2;                  /* цель и ещё одна рядом */
     float fx = s_px, fy = s_py - 28;
     uint32_t used = 0;
     int n = 0;
     for (int k = 0; k < chain && k < N_ZAP; k++) {
-        int i = nearest_target(fx, fy, k ? 170 : 300, used);
+        int i = nearest_target(fx, fy, k ? 140 : 240, used);
         if (i < 0) break;
         float tx, ty, tr;
         target_get(i, &tx, &ty, &tr);
@@ -1000,7 +986,7 @@ static void zap_fire(void)
         line_set(s_zap[k], s_zap_pts[k], xs, ys, ZAP_PTS);
         show(s_zap[k], true);
         used |= 1u << i;
-        target_damage(i, 2.0f + 0.5f * s_wlvl, true);
+        target_damage(i, 1.2f, true);
         fx = tx;
         fy = ty;
         n++;
@@ -1021,7 +1007,7 @@ static void player_fire(float dt)
     if (s_fire_t <= 0) {
         switch (s_weapon) {
         case W_SPREAD: {
-            int n = 1 + 2 * s_wlvl;
+            int n = 5;
             for (int i = 0; i < n; i++) {
                 float a = (i - (n - 1) / 2.0f) * 0.15f;
                 fire_bullet(s_px + (i - n / 2) * 3, s_py - 26, sinf(a) * 600, -cosf(a) * 600);
@@ -1030,25 +1016,25 @@ static void player_fire(float dt)
             break;
         }
         case W_PLASMA: {
-            int n = s_wlvl == 3 ? 2 : 1;
+            int n = 1;
             for (int i = 0; i < n; i++) {
                 ent_t *p = pool_get(s_pz, N_PZ);
                 if (!p) break;
                 ent_on(p, s_px + (n == 2 ? (i ? 10 : -10) : 0), s_py - 30);
                 p->vx = n == 2 ? (i ? 50 : -50) : 0;
                 p->vy = -340;
-                p->d = 14 + 4 * s_wlvl;
+                p->d = 20;
                 p->w = p->h = p->d;
                 lv_obj_set_size(p->o, p->d, p->d);
                 ent_place(p);
             }
-            s_fire_t = s_wlvl == 1 ? 0.45f : s_wlvl == 2 ? 0.36f : 0.34f;
+            s_fire_t = 0.42f;
             pip_sound_tone(330, 30);
             break;
         }
         case W_ZAP:
             zap_fire();
-            s_fire_t = 0.36f;
+            s_fire_t = 0.45f;
             break;
         default:     /* бластер; с ракетами тоже стреляет бластер первого уровня */
             if (s_weapon == W_ROCKET) fire_bullet(s_px, s_py - 28, 0, -640);
@@ -1058,7 +1044,7 @@ static void player_fire(float dt)
         }
     }
     if (s_weapon == W_ROCKET && s_rocket_t <= 0) {
-        int pairs = s_wlvl == 3 ? 2 : 1;
+        int pairs = 1;
         for (int k = 0; k < pairs; k++)
             for (int side = -1; side <= 1; side += 2) {
                 ent_t *r = pool_get(s_rk, N_RK);
@@ -1068,7 +1054,7 @@ static void player_fire(float dt)
                 r->vy = -260;
                 ent_place(r);
             }
-        s_rocket_t = s_wlvl == 1 ? 0.6f : s_wlvl == 2 ? 0.4f : 0.5f;
+        s_rocket_t = 0.55f;
         pip_sound_tone(520, 25);
     }
 }
@@ -1081,8 +1067,8 @@ static void laser_step(float dt)
         return;
     }
     int top = 0, h = (int)s_py - 26 - top;
-    int w = 3 + 3 * s_wlvl + (int)(esp_random() % 3);
-    int gw = 14 + 6 * s_wlvl;
+    int w = 6 + (int)(esp_random() % 3);
+    int gw = 22;
     show(s_laser, true);
     show(s_laser_glow, true);
     lv_obj_set_size(s_laser, w, h);
@@ -1090,7 +1076,7 @@ static void laser_step(float dt)
     lv_obj_set_size(s_laser_glow, gw, h);
     lv_obj_set_pos(s_laser_glow, (int)s_px - gw / 2, top);
     /* луч прожигает всё на своей линии */
-    float dmg = (6.0f + 3.0f * s_wlvl) * dt;
+    float dmg = 9.0f * dt;
     for (int i = 0; i < NT; i++) {
         float tx, ty, tr;
         if (!target_get(i, &tx, &ty, &tr) || ty > s_py) continue;
@@ -1822,6 +1808,22 @@ static void tick(lv_timer_t *t)
 
     if (s_invuln > 0) s_invuln -= dt;
     if (s_shield > 0) s_shield -= dt;
+    if (s_weapon != W_BLASTER) {
+        s_weapon_t -= dt;
+        if (s_weapon_t <= 0) {
+            s_weapon = W_BLASTER;
+            weapon_hud();
+            pip_sound_tone(500, 40);
+            pip_sound_tone(350, 60);
+        }
+    }
+    /* дуга по краю экрана — сколько осталось действовать оружию */
+    if (s_weapon != W_BLASTER) {
+        show(s_warc, true);
+        lv_arc_set_angles(s_warc, 0, (int)(360 * s_weapon_t / WEAPON_TIME));
+    } else {
+        show(s_warc, false);
+    }
 
     spawn_step(dt);
     player_fire(dt);
@@ -1852,7 +1854,7 @@ static void start_game(void)
     s_px = GU_C;
     s_py = 360;
     s_weapon = W_BLASTER;
-    s_wlvl = 1;
+    s_weapon_t = 0;
     s_shield = s_invuln = 0;
     s_fire_t = s_rocket_t = 0;
     s_lives_v = LIVES_START;
@@ -1865,7 +1867,6 @@ static void start_game(void)
     s_dragging = false;
     if (s_tilt) tilt_read(&s_tilt0[0], &s_tilt0[1]);
     lv_obj_set_style_bg_color(s_scr, lv_color_hex(ZONE[0].bg), 0);
-    show(s_warc, true);
     show(s_wlbl, true);
     hud_update();
     char buf[48];
@@ -2227,7 +2228,7 @@ static void patrol_create(lv_obj_t *scr)
     border(s_shield_ring, 3, 0x30D158);
     show(s_shield_ring, false);
 
-    /* табло: счёт, уровень, жизни, оружие; дуга по краю — уровень оружия */
+    /* табло: счёт, уровень, жизни, оружие; дуга по краю — время оружия */
     s_warc = gu_arc(scr, EDGE_ARC_R, 6, 0xFFD60A, true);
     lv_arc_set_rotation(s_warc, 270);
     show(s_warc, false);
@@ -2264,7 +2265,6 @@ static void patrol_create(lv_obj_t *scr)
     s_level = 1;
     s_score_v = 0;
     s_weapon = W_BLASTER;
-    s_wlvl = 1;
     hud_update();
     ship_draw();
     ready_text();
