@@ -24,6 +24,7 @@ extern const pip_app_t snake_app;
 extern const pip_app_t pong_app;
 extern const pip_app_t reaction_app;
 extern const pip_app_t simon_app;
+extern const pip_app_t g2048_app;
 extern const pip_app_t level_app;
 extern const pip_app_t settings_app;
 extern const pip_app_t about_app;
@@ -48,6 +49,7 @@ const pip_app_t *const pip_games[] = {
     &patrol_app,
     &snowfight_app,
     &race_app,
+    &g2048_app,
     &maze_app,
     &ttt_app,
     &snake_app,

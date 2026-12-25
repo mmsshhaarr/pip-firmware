@@ -505,7 +505,8 @@ static void build_grid(lv_obj_t *tile, const char *title_text, const pip_app_t *
         lv_obj_set_size(item, 116, 124);
         lv_obj_remove_flag(item, LV_OBJ_FLAG_SCROLLABLE);
         lv_obj_add_flag(item, LV_OBJ_FLAG_EVENT_BUBBLE);
-        lv_obj_t *b = pip_round_button(item, 84, app->color, app->icon, &pip_font_icons);
+        lv_obj_t *b = pip_round_button(item, 84, app->color, app->icon,
+                                       app->icon_font ? app->icon_font : &pip_font_icons);
         lv_obj_align(b, LV_ALIGN_TOP_MID, 0, 2);
         lv_obj_add_event_cb(b, app_icon_cb, LV_EVENT_SHORT_CLICKED, (void *)app);
         lv_obj_t *l = pip_label(item, &pip_font_20, 0xD0D0D0, app->name);

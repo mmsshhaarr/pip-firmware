@@ -22,7 +22,7 @@ extern "C" {
 #endif
 
 #define PIP_OS_NAME     "PIP OS"
-#define PIP_OS_VERSION  "0.13.0"
+#define PIP_OS_VERSION  "0.14.0"
 #define PIP_SCREEN_SIZE 466           /* круглый экран 466×466 */
 #define PIP_CENTER      (PIP_SCREEN_SIZE / 2)
 
@@ -58,6 +58,7 @@ LV_FONT_DECLARE(pip_font_hands);   /* камень/бумага/ножницы/�
 typedef struct pip_app {
     const char *name;    /* подпись в лаунчере, по-русски */
     const char *icon;    /* значок (символ из pip_font_icons) */
+    const lv_font_t *icon_font; /* другой шрифт для icon; NULL — pip_font_icons */
     uint32_t    color;   /* цвет кружка-иконки, 0xRRGGBB */
     /* Построить интерфейс на готовом экране screen (466×466, чёрный фон). */
     void (*create)(lv_obj_t *screen);
@@ -222,6 +223,10 @@ void pip_sound_stop(void);                  /* оборвать звук и оч
 /* ---------- Хранилище чисел для игр: рекорды и т. п. (os/store.c) ---------- */
 uint32_t pip_store_get(const char *key, uint32_t def);   /* ключ — до 15 символов */
 void pip_store_set(const char *key, uint32_t value);
+/* То же для структур (сохранённая партия). get вернёт false, если записи нет
+ * или её размер другой (сменилась версия структуры). */
+bool pip_store_get_blob(const char *key, void *data, size_t size);
+void pip_store_set_blob(const char *key, const void *data, size_t size);
 
 #ifdef __cplusplus
 }
