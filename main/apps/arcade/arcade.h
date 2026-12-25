@@ -38,7 +38,7 @@ typedef struct {
     void (*art)(float x, float y, float t);   /* живая картинка в меню, радиус ~105 */
 } arc_game_t;
 
-extern const arc_game_t arc_pinball, arc_bricks, arc_bubbles, arc_slimes, arc_moles, arc_bombs;
+extern const arc_game_t arc_pinball, arc_bricks, arc_bubbles, arc_slimes, arc_moles, arc_bombs, arc_eggs;
 
 /* ---------- услуги оболочки (arcade_app.c) ---------- */
 
