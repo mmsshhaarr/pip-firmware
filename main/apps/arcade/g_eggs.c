@@ -215,7 +215,7 @@ static void touch(ar_touch_t ev, float x, float y)
 }
 
 /* Длина такта: внутри уровня темп ровный, с каждым уровнем чуть быстрее */
-static float beat_len(void) { return fmaxf(0.122f - 0.009f * s_level, 0.058f); }
+static float beat_len(void) { return fmaxf(0.129f - 0.0085f * s_level, 0.063f); }
 
 /* Откуда катить следующее яйцо: обычно из другого лотка и лучше из пустого,
  * но изредка — ещё раз из того же (трёх подряд не бывает) */
@@ -303,7 +303,7 @@ static void beat(void)
     int on = 0;
     for (int k = 0; k < TRAYS; k++)
         for (int p = 0; p < POS; p++) on += s_egg[k][p];
-    float gap = fmaxf(0.3f, 0.54f - 0.04f * s_level);
+    float gap = fmaxf(0.32f, 0.58f - 0.04f * s_level);
     if (t == s_next && s_since >= gap && on < (s_level < 3 ? 3 : 4)) {
         s_egg[t][0] = true;
         s_since = 0;
