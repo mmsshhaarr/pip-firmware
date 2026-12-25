@@ -14,6 +14,7 @@ extern const pip_app_t tvmouse_app;
 extern const pip_app_t remote_app;
 extern const pip_app_t maze_app;
 extern const pip_app_t flight_app;
+extern const pip_app_t arcade_app;
 extern const pip_app_t runner_app;
 extern const pip_app_t patrol_app;
 extern const pip_app_t snowfight_app;
@@ -41,6 +42,7 @@ const pip_app_t *const pip_apps[] = {
 const size_t pip_apps_count = sizeof(pip_apps) / sizeof(pip_apps[0]);
 
 const pip_app_t *const pip_games[] = {
+    &arcade_app,
     &runner_app,
     &flight_app,
     &patrol_app,
