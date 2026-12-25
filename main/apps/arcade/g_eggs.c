@@ -214,8 +214,18 @@ static void touch(ar_touch_t ev, float x, float y)
     s_tray = (x < AR_C ? 0 : 2) + (y < 248 ? 0 : 1);
 }
 
-/* Длина такта: внутри уровня темп ровный, с каждым уровнем чуть быстрее */
-static float beat_len(void) { return fmaxf(0.129f - 0.0085f * s_level, 0.063f); }
+/* За сколько секунд яйцо скатывается по жёлобу; дальше таблицы каждый уровень
+ * на 0,2 с быстрее, но не быстрее ROLL_MIN: иначе его уже не поймать */
+#define ROLL_MIN 0.9f
+static const float ROLL[] = { 2.8f, 2.6f, 2.3f, 2.1f, 1.9f };
+#define ROLL_N ((int)(sizeof(ROLL) / sizeof(ROLL[0])))
+
+static float beat_len(void)
+{
+    float roll = s_level < ROLL_N ? ROLL[s_level]
+                                  : ROLL[ROLL_N - 1] - 0.2f * (s_level - ROLL_N + 1);
+    return fmaxf(roll, ROLL_MIN) / (TRAYS * POS);     /* за такт сдвигается один лоток */
+}
 
 /* Откуда катить следующее яйцо: обычно из другого лотка и лучше из пустого,
  * но изредка — ещё раз из того же (трёх подряд не бывает) */
