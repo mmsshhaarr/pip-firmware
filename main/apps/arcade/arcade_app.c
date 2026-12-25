@@ -19,7 +19,7 @@ typedef struct { float x, y, vx, vy, t, life, r; uint32_t c; } part_t;
 typedef struct { float x, y, t; uint32_t c; char s[24]; } pop_t;
 
 static const arc_game_t *const GAMES[] = {
-    &arc_pinball, &arc_slimes, &arc_bricks, &arc_bubbles, &arc_bombs, &arc_moles,
+    &arc_eggs, &arc_pinball, &arc_slimes, &arc_bricks, &arc_bubbles, &arc_bombs, &arc_moles,
 };
 #define N_GAMES ((int)(sizeof(GAMES) / sizeof(GAMES[0])))
 
