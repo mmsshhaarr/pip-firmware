@@ -6,8 +6,9 @@
  * Четыре жёлоба — четыре четверти экрана: коснись нужной, и волк подставит
  * туда корзину.
  *
- * Каждые 100 очков — новый уровень, чуть быстрее прежнего. Следующее яйцо
- * всегда катится из другого лотка, так что корзину надо всё время переставлять.
+ * Первый уровень — 40 очков, каждый следующий на 10 длиннее и чуть быстрее.
+ * Следующее яйцо почти всегда катится из другого лотка, так что корзину надо
+ * всё время переставлять; изредка по одному жёлобу бегут два подряд.
  *
  * Остальное как в оригинале: разбитое яйцо — штраф, а если из окошка
  * выглядывает заяц — только половина (цыплёнок убегает). Три штрафа — конец.
@@ -22,10 +23,13 @@
 #define POS      5                   /* положений яйца на жёлобе */
 #define INK      0x1E241C
 #define FLOOR_Y  384.0f
+#define LEVEL_FIRST 40               /* очков на первом уровне */
+#define LEVEL_MORE  10               /* на столько длиннее каждый следующий */
 #define MISS_MAX 6                   /* штрафы считаем половинками */
 
 static bool s_egg[TRAYS][POS];
-static int s_beat, s_tray, s_miss, s_bonus_at, s_fall_side, s_run, s_party_n, s_next;
+static int s_beat, s_tray, s_miss, s_bonus_at, s_fall_side, s_run, s_party_n, s_next, s_level, s_level_end;
+static bool s_twice;                 /* прошлые два яйца шли из одного лотка */
 static float s_beat_t, s_since, s_pause, s_run_t, s_hare_t, s_time, s_party, s_catch_t, s_level_t;
 static bool s_hare, s_half, s_fallen, s_dead;
 
@@ -193,6 +197,9 @@ static bool init(void)
     s_bonus_at = 200;
     s_beat_t = s_pause = s_run_t = s_time = s_party = s_catch_t = 0;
     s_level_t = 0;
+    s_level = 0;
+    s_level_end = LEVEL_FIRST;
+    s_twice = false;
     s_next = ar_irnd(TRAYS);
     s_since = 9;
     s_hare = s_half = s_fallen = s_dead = false;
@@ -207,14 +214,18 @@ static void touch(ar_touch_t ev, float x, float y)
     s_tray = (x < AR_C ? 0 : 2) + (y < 248 ? 0 : 1);
 }
 
-static int level(void) { return ar_score / 100; }        /* с нуля */
-
 /* Длина такта: внутри уровня темп ровный, с каждым уровнем чуть быстрее */
-static float beat_len(void) { return fmaxf(0.142f - 0.008f * level(), 0.075f); }
+static float beat_len(void) { return fmaxf(0.142f - 0.007f * s_level, 0.075f); }
 
-/* Откуда катить следующее яйцо: не из того же лотка и лучше из пустого */
+/* Откуда катить следующее яйцо: обычно из другого лотка и лучше из пустого,
+ * но изредка — ещё раз из того же (трёх подряд не бывает) */
 static void pick_next(int last)
 {
+    s_twice = !s_twice && ar_irnd(100) < 14;
+    if (s_twice) {
+        s_next = last;
+        return;
+    }
     int free_n = 0, pick = -1;
     for (int t = 0; t < TRAYS; t++) {
         bool busy = t == last;
@@ -246,7 +257,10 @@ static void add_point(void)
     ar_beep(1250, 22);
     if (ar_score == s_bonus_at) {
         s_bonus_at = ar_score < 500 ? 500 : ar_score + 500;
-        if (s_miss) ar_pop(AR_C, 130, 0xFFFFFF, "Штрафы сгорели!");
+        if (s_miss) {
+            ar_title("Штрафы сгорели!", 0xFFFFFF);
+            ar_jingle(true);
+        }
         s_miss = 0;
     }
     if (ar_score % 1000 == 0) {          /* тот самый мультфильм, который всем обещали */
@@ -254,9 +268,11 @@ static void add_point(void)
         memset(s_egg, 0, sizeof(s_egg));
         ar_title("Мультик!", 0xFFFFFF);
         ar_jingle(true);
-    } else if (ar_score % 100 == 0) {
+    } else if (ar_score >= s_level_end) {
+        s_level++;
+        s_level_end += LEVEL_FIRST + LEVEL_MORE * s_level;
         char b[32];
-        snprintf(b, sizeof(b), "Уровень %d", level() + 1);
+        snprintf(b, sizeof(b), "Уровень %d", s_level + 1);
         ar_title(b, 0xFFFFFF);
         ar_jingle(true);
         memset(s_egg, 0, sizeof(s_egg));
@@ -283,12 +299,12 @@ static void beat(void)
     } else if (any) {
         ar_beep(620 + 90 * t, 14);       /* у каждого жёлоба свой тон */
     }
-    /* новое яйцо: на экране их немного, два подряд из одного лотка не бывает */
+    /* новое яйцо: на экране их немного */
     int on = 0;
     for (int k = 0; k < TRAYS; k++)
         for (int p = 0; p < POS; p++) on += s_egg[k][p];
-    float gap = fmaxf(0.4f, 0.75f - 0.045f * level());
-    if (t == s_next && s_since >= gap && on < (level() < 3 ? 3 : 4)) {
+    float gap = fmaxf(0.4f, 0.75f - 0.045f * s_level);
+    if (t == s_next && s_since >= gap && on < (s_level < 3 ? 3 : 4)) {
         s_egg[t][0] = true;
         s_since = 0;
         pick_next(t);
@@ -350,8 +366,8 @@ static void draw(void)
         draw_digit(digit_x(i), 66, n % 10);
         if (n < 10) break;
     }
-    char lv[32];
-    snprintf(lv, sizeof(lv), "Уровень %d", level() + 1);
+    char lv[48];
+    snprintf(lv, sizeof(lv), "Уровень %d, до %d", s_level + 1, s_level_end);
     ar_text(AR_C, 420, &pip_font_20, 0xFFFFFF, lv);
     for (int i = 0; i < 3; i++)          /* половинка штрафа мигает */
         if (s_miss >= 2 * i + 2 || (s_miss == 2 * i + 1 && blink)) draw_miss(i);
@@ -412,7 +428,7 @@ static void art(float x, float y, float t)
 
 const arc_game_t arc_eggs = {
     .name = "Волк и яйца",
-    .how = "Коснись угла, где яйцо, —\nволк подставит корзину.\nКаждые 100 очков — быстрее",
+    .how = "Коснись угла, где яйцо, —\nволк подставит корзину.\nС каждым уровнем быстрее",
     .key = "arc_eggs", .color = 0xE0533A,
     .init = init, .step = step, .draw = draw, .touch = touch, .art = art,
 };
