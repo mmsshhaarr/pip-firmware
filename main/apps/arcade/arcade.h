@@ -26,6 +26,14 @@
 
 typedef enum { AR_DOWN, AR_MOVE, AR_UP } ar_touch_t;
 
+/* Обложка игры в меню: AR_COVER×AR_COVER, палитра 256 цветов RGB565 + номера цветов.
+ * Рисуется в tools/icons (render.py, pack.py), лежит в main/icons/cover_*.c */
+#define AR_COVER 248
+typedef struct {
+    const uint16_t *pal;
+    const uint8_t *px;
+} ar_cover_t;
+
 typedef struct {
     const char *name;
     const char *how;                 /* как играть, 2–3 короткие строки */
@@ -36,6 +44,7 @@ typedef struct {
     void (*draw)(void);
     void (*touch)(ar_touch_t ev, float x, float y);
     void (*art)(float x, float y, float t);   /* живая картинка в меню, радиус ~105 */
+    const ar_cover_t *cover;         /* картинка вместо art(); NULL — рисует art() */
 } arc_game_t;
 
 extern const arc_game_t arc_pinball, arc_bricks, arc_bubbles, arc_slimes, arc_moles, arc_bombs, arc_eggs;
@@ -89,6 +98,7 @@ void ar_poly(const float *xy, int n, uint32_t c);        /* выпуклый м�
 void ar_half(float x, float y, float r, float a, uint32_t c);   /* половина круга от угла a до a + 180° */
 bool ar_ball_make(ar_sprite_t *s, float r, uint32_t c);  /* блестящий шарик */
 void ar_blit(const ar_sprite_t *s, float x, float y);    /* x, y — центр */
+void ar_cover(const ar_cover_t *c, float x, float y, float r, float dx, float dy); /* круг радиуса r, картинка внутри сдвинута на dx, dy */
 void ar_text(float x, float y, const lv_font_t *f, uint32_t c, const char *text); /* центр строки */
 int  ar_text_width(const lv_font_t *f, const char *text);
 

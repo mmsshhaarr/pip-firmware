@@ -235,10 +235,13 @@ static void pong_destroy(void)
     pip_keep_awake(false);
 }
 
+extern const lv_image_dsc_t icon_pong;
+
 const pip_app_t pong_app = {
     .name = "Пинг-понг",
     .icon = LV_SYMBOL_REFRESH,
     .color = 0x0A84FF,
+    .image = &icon_pong,
     .create = pong_create,
     .destroy = pong_destroy,
 };

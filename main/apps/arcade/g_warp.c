@@ -505,9 +505,11 @@ static void art(float x, float y, float t)
     ship(x + 84 * cosf(a), y + 84 * sinf(a), a, 0.95f, t);
 }
 
+extern const ar_cover_t cover_warp;
+
 const arc_game_t arc_warp = {
     .name = "Воронка",
     .how = "Палец ведёт корабль по краю,\nон стреляет сам.\nЛови кристаллы с буквами!",
     .key = "arc_warp", .color = 0x7A68F0,
-    .init = init, .step = step, .draw = draw, .touch = touch, .art = art,
+    .init = init, .step = step, .draw = draw, .touch = touch, .art = art, .cover = &cover_warp,
 };

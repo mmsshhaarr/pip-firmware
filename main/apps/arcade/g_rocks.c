@@ -465,9 +465,11 @@ static void art(float x, float y, float t)
     ar_line(x + 6 - 30 * p - 18, y + 14 - 30 * p - 18, x - 30 * p - 20, y + 8 - 30 * p - 20, 5, 0xFFF36A);
 }
 
+extern const ar_cover_t cover_rocks;
+
 const arc_game_t arc_rocks = {
     .name = "Метеориты",
     .how = "Веди пальцем — корабль летит,\nстреляет сам. Кристаллы\nумножают очки!",
     .key = "arc_rocks", .color = 0x2EDCB0,
-    .init = init, .step = step, .draw = draw, .touch = touch, .art = art,
+    .init = init, .step = step, .draw = draw, .touch = touch, .art = art, .cover = &cover_rocks,
 };

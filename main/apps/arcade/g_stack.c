@@ -243,9 +243,11 @@ static void art(float x, float y, float t)
     cherry(x + 80 * sinf(t * 2.2f) * 0.74f, y - 86 + 34 * sinf(t * 2.2f), 1);
 }
 
+extern const ar_cover_t cover_stack;
+
 const arc_game_t arc_stack = {
     .name = "Торт",
     .how = "Коснись, когда корж\nровно над тортом.\nЛишнее отрежется!",
     .key = "arc_stack", .color = 0xF07A94,
-    .init = init, .step = step, .draw = draw, .touch = touch, .art = art,
+    .init = init, .step = step, .draw = draw, .touch = touch, .art = art, .cover = &cover_stack,
 };

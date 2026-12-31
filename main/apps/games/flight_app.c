@@ -512,6 +512,8 @@ static void flight_destroy(void)
     pip_keep_awake(false);
 }
 
+extern const lv_image_dsc_t icon_flight;
+
 static bool flight_back(void)
 {
     if (s_state == ST_SELECT) return false;
@@ -523,6 +525,7 @@ const pip_app_t flight_app = {
     .name = "Полёт",
     .icon = LV_SYMBOL_UP,
     .color = 0x5E5CE6,
+    .image = &icon_flight,
     .create = flight_create,
     .destroy = flight_destroy,
     .on_back = flight_back,

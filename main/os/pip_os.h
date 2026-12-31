@@ -22,8 +22,9 @@ extern "C" {
 #endif
 
 #define PIP_OS_NAME     "PIP OS"
-#define PIP_OS_VERSION  "0.18.0"
+#define PIP_OS_VERSION  "0.20.0"
 #define PIP_SCREEN_SIZE 466           /* круглый экран 466×466 */
+#define PIP_ICON_SIZE   92            /* сторона картинки-значка */
 #define PIP_CENTER      (PIP_SCREEN_SIZE / 2)
 
 /* ---------- Шрифты (с кириллицей и значками) ---------- */
@@ -60,6 +61,7 @@ typedef struct pip_app {
     const char *icon;    /* значок (символ из pip_font_icons) */
     const lv_font_t *icon_font; /* другой шрифт для icon; NULL — pip_font_icons */
     uint32_t    color;   /* цвет кружка-иконки, 0xRRGGBB */
+    const lv_image_dsc_t *image; /* круглая картинка вместо icon (tools/icons); NULL — кружок со значком */
     /* Построить интерфейс на готовом экране screen (466×466, чёрный фон). */
     void (*create)(lv_obj_t *screen);
     /* Освободить ресурсы перед закрытием (экран удалит сама ОС). Можно NULL. */

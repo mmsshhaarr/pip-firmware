@@ -806,9 +806,11 @@ static void art(float x, float y, float t)
     hamster(px, py, 19, 1.4f * (q - 0.5f), T_DASH, 0);
 }
 
+extern const ar_cover_t cover_hamster;
+
 const arc_game_t arc_hamster = {
     .name = "Хомяки",
     .how = "Потяни назад и отпусти.\nКоснись в полёте — умение.\nСломай всех роботов!",
     .key = "arc_hamster", .color = 0xFF9F3A,
-    .init = init, .step = step, .draw = draw, .touch = touch, .art = art,
+    .init = init, .step = step, .draw = draw, .touch = touch, .art = art, .cover = &cover_hamster,
 };

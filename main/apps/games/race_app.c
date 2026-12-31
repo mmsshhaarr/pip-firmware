@@ -1269,10 +1269,13 @@ static void race_destroy(void)
     /* буферы не освобождаем: экран ещё рисуется во время анимации закрытия */
 }
 
+extern const lv_image_dsc_t icon_race;
+
 const pip_app_t race_app = {
     .name = "Гонки",
     .icon = LV_SYMBOL_LOOP,
     .color = 0xFF9F0A,
+    .image = &icon_race,
     .create = race_create,
     .destroy = race_destroy,
 };

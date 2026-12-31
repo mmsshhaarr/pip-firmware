@@ -337,9 +337,11 @@ static void art(float x, float y, float t)
     ar_ellipse(x + 40 * sinf(floorf(t) * 2), y + 69, 32, 6, 0x3FA8F0);
 }
 
+extern const ar_cover_t cover_bombs;
+
 const arc_game_t arc_bombs = {
     .name = "Бомбы",
     .how = "Веди пальцем — ведро едет.\nЛови все бомбы,\nно не зелёные колючки!",
     .key = "arc_bombs", .color = 0xFF6A3A,
-    .init = init, .step = step, .draw = draw, .touch = touch, .art = art,
+    .init = init, .step = step, .draw = draw, .touch = touch, .art = art, .cover = &cover_bombs,
 };

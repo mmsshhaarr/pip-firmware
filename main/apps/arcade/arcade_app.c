@@ -210,10 +210,16 @@ static void draw_menu(void)
         const arc_game_t *g = GAMES[i];
         float y = 192;
         ar_offset(off, 0);
-        ar_disc(AR_C, y, 116, ar_mix(g->color, 0x000000, 0.78f));
-        ar_ring(AR_C, y, 118, 4, g->color);
-        ar_offset(0, 0);
-        g->art(AR_C + off, y, s_t);
+        if (g->cover) {
+            /* картинка чуть плывёт и отстаёт от пальца — кажется объёмной */
+            ar_cover(g->cover, AR_C, y, 117, 4 * sinf(s_t * 0.7f) - ar_clamp(off * 0.03f, -4, 4), 3 * sinf(s_t * 0.9f));
+            ar_ring(AR_C, y, 118, 4, g->color);
+        } else {
+            ar_disc(AR_C, y, 116, ar_mix(g->color, 0x000000, 0.78f));
+            ar_ring(AR_C, y, 118, 4, g->color);
+            ar_offset(0, 0);
+            g->art(AR_C + off, y, s_t);
+        }
         ar_offset(off, 0);
         ar_alpha(1);
         ar_clip_bottom(AR_W);
@@ -484,10 +490,13 @@ static void app_destroy(void)
     pip_keep_awake(false);
 }
 
+extern const lv_image_dsc_t icon_arcade;
+
 const pip_app_t arcade_app = {
     .name = "Аркады",
     .icon = PIP_SYMBOL_GAMEPAD,
     .color = 0xBF3DF2,
+    .image = &icon_arcade,
     .create = app_create,
     .destroy = app_destroy,
     .on_back = app_back,

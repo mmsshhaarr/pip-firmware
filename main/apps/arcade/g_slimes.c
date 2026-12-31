@@ -456,9 +456,11 @@ static void art(float x, float y, float t)
     slime(x + 64, y + 48, 23, 0xB45CFF, t * 5.5f + 2.4f, false, -0.7f, -0.5f);
 }
 
+extern const ar_cover_t cover_slimes;
+
 const arc_game_t arc_slimes = {
     .name = "Слизни",
     .how = "Палец — куда стрелять.\nСтреляй и по бонусам.\nКольцо полное — жми на пушку!",
     .key = "arc_slimes", .color = 0x4CD964,
-    .init = init, .step = step, .draw = draw, .touch = touch, .art = art,
+    .init = init, .step = step, .draw = draw, .touch = touch, .art = art, .cover = &cover_slimes,
 };

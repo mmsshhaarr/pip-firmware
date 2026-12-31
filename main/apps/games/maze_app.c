@@ -355,10 +355,13 @@ static void maze_destroy(void)
     pip_keep_awake(false);
 }
 
+extern const lv_image_dsc_t icon_maze;
+
 const pip_app_t maze_app = {
     .name = "Лабиринт",
     .icon = PIP_SYMBOL_DOT_CIRCLE,
     .color = 0xE0A100,
+    .image = &icon_maze,
     .create = maze_create,
     .destroy = maze_destroy,
 };

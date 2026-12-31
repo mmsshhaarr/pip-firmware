@@ -285,9 +285,11 @@ static void art(float x, float y, float t)
     cheese(x, y - 8, 46, rot, false, 0);
 }
 
+extern const ar_cover_t cover_knives;
+
 const arc_game_t arc_knives = {
     .name = "Вилки",
     .how = "Коснись — вилка летит в сыр.\nВоткни все, но не попади\nв другие вилки!",
     .key = "arc_knives", .color = 0xFFC23A,
-    .init = init, .step = step, .draw = draw, .touch = touch, .art = art,
+    .init = init, .step = step, .draw = draw, .touch = touch, .art = art, .cover = &cover_knives,
 };

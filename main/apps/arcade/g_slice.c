@@ -392,9 +392,11 @@ static void art(float x, float y, float t)
     }
 }
 
+extern const ar_cover_t cover_slice;
+
 const arc_game_t arc_slice = {
     .name = "Борщ",
     .how = "Режь овощи взмахом пальца.\nНе роняй их и не трогай\nзлой перец!",
     .key = "arc_slice", .color = 0xD83A7C,
-    .init = init, .step = step, .draw = draw, .touch = touch, .art = art,
+    .init = init, .step = step, .draw = draw, .touch = touch, .art = art, .cover = &cover_slice,
 };

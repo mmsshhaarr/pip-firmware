@@ -307,9 +307,11 @@ static void art(float x, float y, float t)
     ar_arc(x, y - 54, 116, 14, AR_PI / 2 - 0.52f, AR_PI / 2 + 0.52f, 0x8A5A34);
 }
 
+extern const ar_cover_t cover_moles;
+
 const arc_game_t arc_moles = {
     .name = "Кроты",
     .how = "Бей по кротам, пока есть время.\nВ каске — два удара.\nЁжика не трогай!",
     .key = "arc_moles", .color = 0xFFB020,
-    .init = init, .step = step, .draw = draw, .touch = touch, .art = art,
+    .init = init, .step = step, .draw = draw, .touch = touch, .art = art, .cover = &cover_moles,
 };

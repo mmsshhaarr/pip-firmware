@@ -505,9 +505,11 @@ static void art(float x, float y, float t)
     gem(x + 44, y - 44, 10);
 }
 
+extern const ar_cover_t cover_well;
+
 const arc_game_t arc_well = {
     .name = "Колодец",
     .how = "Веди пальцем, топчи зелёных,\nкрасных не касайся.\nКоснись — подскок",
     .key = "arc_well", .color = 0x5A8CFF,
-    .init = init, .step = step, .draw = draw, .touch = touch, .art = art,
+    .init = init, .step = step, .draw = draw, .touch = touch, .art = art, .cover = &cover_well,
 };
