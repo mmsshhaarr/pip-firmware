@@ -1,7 +1,8 @@
 /*
  * «Аркады»: оболочка сборника — меню-карусель, старт, пауза, конец игры.
  *
- * Меню: листай пальцем влево/вправо, коснись — играть. На первой странице
+ * Меню: листай пальцем влево/вправо, коснись — играть. По ряду точек внизу
+ * можно провести пальцем и сразу попасть на нужную игру. На первой странице
  * свайп вправо закрывает приложение. В игре кнопка BOOT — пауза.
  */
 #include "esp_heap_caps.h"
@@ -19,16 +20,20 @@ typedef struct { float x, y, vx, vy, t, life, r; uint32_t c; } part_t;
 typedef struct { float x, y, t; uint32_t c; char s[24]; } pop_t;
 
 static const arc_game_t *const GAMES[] = {
-    &arc_eggs, &arc_pinball, &arc_slimes, &arc_bricks, &arc_bubbles, &arc_bombs, &arc_moles,
+    &arc_eggs, &arc_slice, &arc_bun, &arc_road, &arc_warp, &arc_rocks, &arc_well, &arc_salute,
+    &arc_vortex, &arc_knives, &arc_stack,
+    &arc_pinball, &arc_slimes, &arc_bricks, &arc_bubbles, &arc_bombs, &arc_moles,
 };
 #define N_GAMES ((int)(sizeof(GAMES) / sizeof(GAMES[0])))
+#define DOTS_Y  410
+#define DOT_GAP (N_GAMES > 11 ? 230.0f / (N_GAMES - 1) : 20.0f)
 
 int ar_score;
 
 static lv_timer_t *s_tick;
 static state_t s_state;
 static int s_sel, s_best[N_GAMES], s_n_alloc;
-static bool s_record, s_open, s_down, s_moved;
+static bool s_record, s_open, s_down, s_moved, s_scrub;
 static void *s_alloc[N_ALLOCS];
 static part_t s_part[N_PARTS];
 static pop_t s_pop[N_POPS];
@@ -221,7 +226,7 @@ static void draw_menu(void)
     }
     for (int i = 0; i < N_GAMES; i++) {
         bool on = i == near;
-        ar_disc(AR_C + (i - (N_GAMES - 1) / 2.0f) * 20, 410, on ? 5.5f : 3.5f, on ? 0xFFFFFF : 0x5A5A66);
+        ar_disc(AR_C + (i - (N_GAMES - 1) / 2.0f) * DOT_GAP, DOTS_Y, on ? (s_scrub ? 8 : 5.5f) : 3.2f, on ? 0xFFFFFF : 0x5A5A66);
     }
     ar_text(AR_C, 34, &pip_font_20, 0x9A9AA0, "Аркады");
 }
@@ -319,8 +324,8 @@ static void tick(lv_timer_t *t)
 
     ar_frame_begin();
     if (s_state == ST_MENU) {
-        float want = s_down ? ar_clamp(s_sel - s_drag / AR_W, -0.15f, N_GAMES - 0.85f) : s_sel;
-        s_scroll += (want - s_scroll) * fminf(1, dt * (s_down ? 30 : 13));
+        float want = s_down && !s_scrub ? ar_clamp(s_sel - s_drag / AR_W, -0.15f, N_GAMES - 0.85f) : s_sel;
+        s_scroll += (want - s_scroll) * fminf(1, dt * (s_down && !s_scrub ? 30 : 13));
         if (fabsf(want - s_scroll) < 0.002f) s_scroll = want;
         draw_menu();
     } else {
@@ -365,6 +370,16 @@ static void tap(float x)
     }
 }
 
+/* Палец на ряду точек: сразу к игре под ним */
+static void scrub(float x)
+{
+    int i = (int)lroundf((x - AR_C) / DOT_GAP + (N_GAMES - 1) / 2.0f);
+    i = i < 0 ? 0 : i >= N_GAMES ? N_GAMES - 1 : i;
+    if (i == s_sel) return;
+    s_sel = i;
+    ar_beep(900, 12);
+}
+
 static void touch_cb(lv_event_t *e)
 {
     lv_event_code_t code = lv_event_get_code(e);
@@ -381,10 +396,20 @@ static void touch_cb(lv_event_t *e)
         s_down_x = x;
         s_down_y = y;
         s_drag = 0;
+        s_scrub = s_state == ST_MENU && pt && y > DOTS_Y - 22;
+        if (s_scrub) scrub(x);
         if (s_state == ST_PLAY && pt) GAMES[s_sel]->touch(AR_DOWN, x, y);
         return;
     }
     if (!s_down) return;
+    if (s_scrub) {
+        if (code == LV_EVENT_PRESSING) {
+            if (pt) scrub(x);
+        } else {
+            s_down = s_scrub = false;
+        }
+        return;
+    }
     if (code == LV_EVENT_PRESSING) {
         s_drag = x - s_down_x;
         if (fabsf(s_drag) > 16 || fabsf(y - s_down_y) > 16) s_moved = true;
@@ -438,7 +463,7 @@ static void app_create(lv_obj_t *scr)
         lv_obj_center(pip_label(scr, &pip_font_28, 0xFFFFFF, "Не хватает памяти"));
         return;
     }
-    s_down = false;
+    s_down = s_scrub = false;
     s_beep_until = lv_tick_get();
     for (int i = 0; i < N_GAMES; i++) s_best[i] = (int)pip_store_get(GAMES[i]->key, 0);
     s_sel = (int)pip_store_get("arc_sel", 0);
