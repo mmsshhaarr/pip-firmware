@@ -444,10 +444,9 @@ def flight():
     """Брат и сестра летят между колоннами."""
     world(0x2C6CF0, 0xB6E4FF, 1.0)
     studio(0.9)
-    g = mat(0x3DBE5A, 0.3, coat=0.6)
+    g = mat(0x6A50F0, 0.3, coat=0.6)
     for x, z0 in ((2.15, 2.75), (2.15, -2.75)):
-        cyl((x, 0.6, z0), 0.62, 3.2, g, 0.03)
-        cyl((x, 0.6, z0 - math.copysign(1.55, z0)), 0.8, 0.5, g, 0.1)
+        box((x, 0.6, z0 - math.copysign(0.2, z0)), (1.25, 1.25, 3.6), g, 0.28)
     up = [(-0.5, -0.1, 0.55), (0.3, -0.1, 0.85)]
     back = [(-0.08, 0.1, -0.62), (0.05, 0.25, -0.58)]
     kid(True, (-0.55, -0.4, 0.55), (0.25, 0.75, 0.35), 0.95, up, back)
@@ -878,150 +877,6 @@ def moles():
 
 
 @scene
-def slice():
-    """Разрезанный арбуз, апельсин, киви и бомба."""
-    world(0xF0B060, 0x9A4A18, 0.8)
-    studio(1.0)
-    box((0, 3, 0), (40, 0.5, 40), wood(0x9A5C2C, 0x7A4420), 0)
-
-    def half(p, r, skin, rim, flesh, rot, seeds=0, seedc=0x1A120C, core=None):
-        with group(p, rot):                       # половинка: срез смотрит в -Y
-            bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=r)
-            o = bpy.context.object
-            for v in o.data.vertices:
-                v.co.y = max(0, v.co.y)
-            done(o, skin)
-            q = (math.pi / 2, 0, 0)
-            cyl((0, 0, 0), r * 0.99, 0.04, rim, 0, q)
-            cyl((0, -0.02, 0), r * 0.88, 0.05, flesh, 0, q)
-            if core:
-                cyl((0, -0.03, 0), r * 0.25, 0.06, core, 0, q)
-            for i in range(seeds):
-                a = i * 2 * math.pi / seeds
-                k = r * (0.42 if core else 0.38 + 0.24 * (i % 2))
-                ball((k * math.cos(a), -0.05, k * math.sin(a)), r * 0.055, mat(seedc, 0.2), (0.7, 0.6, 1.4), (0, math.pi / 2 - a, 0))
-    ws, wr, wf = mat(0x1E8A34, 0.25, coat=0.8, c2=0x0E5A20, bscale=3), mat(0xE8F8C8, 0.4), mat(0xF8283C, 0.3, coat=0.5, sss=0.2)
-    half((-0.95, 0, 0.95), 1.3, ws, wr, wf, (0, 0.5, 0.35), 11)
-    half((0.75, 0.1, -0.35), 1.25, ws, wr, wf, (0.15, 0.4, -0.5), 11)
-    with group((1.7, -0.3, 1.75), (0, 0.3, -0.3)):
-        half((0, 0, 0), 0.72, mat(0xFF8A10, 0.4, bump=0.3, bscale=25), mat(0xFFF0D0, 0.5), mat(0xFFA020, 0.25, coat=0.6), (0, 0, 0))
-        for i in range(8):
-            a = i * math.pi / 4
-            limb((0.08 * math.cos(a), -0.05, 0.08 * math.sin(a)), (0.6 * math.cos(a), -0.05, 0.6 * math.sin(a)), 0.016, mat(0xFFE8B8))
-    half((-1.75, -0.3, -1.05), 0.68, mat(0x7A5A30, 0.9, bump=0.5, bscale=25), mat(0x9AD048, 0.4), mat(0x7CC832, 0.3, coat=0.5), (0, 0, 0.3), 14, core=mat(0xF4F8D8, 0.4))
-    with group((0.25, -0.5, -2.05), (0, 0.4, 0)):
-        ball((0, 0, 0), 0.55, mat(0x1C1E28, 0.15, coat=1))
-        cyl((0, 0, 0.56), 0.17, 0.2, mat(0x50545F, 0.3, metal=0.8), 0.03)
-        ball((0.05, 0, 0.8), 0.12, mat(0xFFB020, emit=14))
-        for a in (-0.785, 0.785):
-            box((0, -0.55, 0), (0.12, 0.08, 0.62), mat(0xFF2030, 0.4, emit=0.8), 0.02, (0, a, 0))
-    prism([(-3.4, -1.5), (0, 0.42), (3.4, 2.6), (0.1, 0.24)], 0.03, mat(0xFFFFFF, emit=4), (0, -1.6, 0), (math.pi / 2, 0, 0), 0)
-    cam((0, -11, 0), (0, 0, 0), 68)
-
-
-@scene
-def vortex():
-    """Стены-трапеции сжимаются к светящемуся шестиугольнику."""
-    world(0x5A1060, 0x18041E, 0.6)
-    studio(0.6)
-    for i in range(6):
-        prism([(0, 0), (9 * math.cos(i * math.pi / 3), 9 * math.sin(i * math.pi / 3)),
-               (9 * math.cos((i + 1) * math.pi / 3), 9 * math.sin((i + 1) * math.pi / 3))], 0.2,
-              mat((0x4A0E58, 0x741C80)[i % 2], 0.35), (0, 0, -0.5), bev=0)
-    hexa = lambda r: [(r * math.cos(k * math.pi / 3), r * math.sin(k * math.pi / 3)) for k in range(6)]
-    prism(hexa(0.8), 0.6, mat(0xFF3FA8, 0.2, coat=1, emit=1.8), bev=0.08)
-    prism(hexa(0.55), 0.1, mat(0x3A0A44, 0.3), (0, 0, 0.3), bev=0.02)
-    for r, gap, c in ((1.75, (1,), 0xFF4FB0), (2.75, (4, 5), 0xFF8A2E)):
-        for i in range(6):
-            if i in gap:
-                continue
-            a, b = i * math.pi / 3 + 0.02, (i + 1) * math.pi / 3 - 0.02
-            prism([(q * math.cos(t), q * math.sin(t)) for q, t in ((r, a), (r + 0.42, a), (r + 0.42, b), (r, b))],
-                  0.8, mat(c, 0.2, coat=1, emit=0.7), bev=0.06)
-    a = math.pi / 2
-    prism([(1.52 * math.cos(a) + x, 1.2 * math.sin(a) + y) for x, y in ((0, 0.34), (-0.26, -0.1), (0.26, -0.1))], 0.4, mat(0xFFFFFF, emit=2.5), (0, 0, 0.2), bev=0.05)
-    cam((0, -4.2, 9.6), (0, -0.05, 0), 52)
-
-
-@scene
-def stack():
-    """Башня из разноцветных плит, верхняя едет сбоку."""
-    world(0x4A78F0, 0xF0A8E0, 1.0)
-    studio(1.0)
-    import colorsys
-    n = 9
-    for i in range(n):
-        c = colorsys.hsv_to_rgb((0.55 + i * 0.075) % 1, 0.75, 1)
-        h = int(c[0] * 255) << 16 | int(c[1] * 255) << 8 | int(c[2] * 255)
-        k = 2.5 - 0.09 * i
-        d = (0, 0) if i < n - 1 else (0.95, 0)
-        box((d[0] + 0.05 * (i % 3 - 1), d[1], -3.3 + i * 0.56 + (0.12 if i == n - 1 else 0)), (k, k, 0.54), mat(h, 0.25, coat=0.7), 0.05)
-    cam((-6.2, -8.2, 5.6), (0.32, -0.25, -0.05), 57)
-
-
-@scene
-def knives():
-    """Спил бревна с ножами и яблоком."""
-    world(0x5A7AB8, 0x1C2A50, 0.8)
-    studio(1.0)
-    box((0, 3, 0), (40, 0.5, 40), mat(0x2C4078, 0.6), 0)
-    q = (math.pi / 2, 0, 0)
-    cyl((0, 0, 0.2), 1.62, 0.9, mat(0x6A4022, 0.95, bump=1, bscale=5), 0.05, q)
-    cyl((0, -0.02, 0.2), 1.48, 0.94, mat(0xE8BC80, 0.6), 0.02, q)
-    for i, r in enumerate((0.25, 0.52, 0.8, 1.05, 1.3)):
-        torus((0.03 * i, -0.485, 0.2 + 0.02 * i), r, 0.03, mat(0xB47C40, 0.7), q)
-    for a in (-2.6, -1.75, 0.35, 1.5, 3.14):
-        with group((0, -0.1, 0.2), (0, a, 0)):
-            prism([(-0.17, 1.3), (0.17, 1.3), (0.17, 2.0), (-0.17, 2.0)], 0.07, mat(0xE4ECF8, 0.2, coat=1, emit=0.15), rot=q, bev=0.01)
-            box((0, 0, 2.02), (0.5, 0.22, 0.12), mat(0xFFC83A, 0.2, metal=0.8), 0.03)
-            box((0, 0, 2.5), (0.32, 0.26, 0.85), mat(0x9A3CF0, 0.25, coat=0.8), 0.1)
-    with group((-1.25, -0.15, 1.62), (0.1, -0.7, 0), 0.95):
-        for i in range(5):
-            a = i * 2 * math.pi / 5
-            ball((0.16 * math.cos(a), 0.16 * math.sin(a), 0), 0.42, APPLE(), (1, 1, 1.08))
-        tube([(0, 0, 0.35), (0.03, 0, 0.6), (0.12, 0, 0.75)], 0.05, mat(0x5A3718))
-        ball((0.28, 0, 0.66), 0.2, mat(0x3FBF3A, 0.4), (1, 0.45, 0.25), (0, -0.4, 0))
-    cam((0.4, -11, 1.2), (0, 0, 0.2), 66)
-
-
-@scene
-def road():
-    """Цыплёнок перед дорогой, машины и река с бревном."""
-    world(0x8CD0FF, 0xE0F6D0, 1.0)
-    studio(1.0)
-    ground(0x7CCB4C, 0x68B83C, 0, bscale=1)
-    box((0, 1.6, 0.02), (40, 2.6, 0.06), mat(0x4A4D58, 0.85), 0)
-    for i in range(-6, 7):
-        box((i * 1.4, 1.6, 0.06), (0.7, 0.1, 0.02), mat(0xFFFFFF, 0.6), 0)
-    box((0, 4.8, 0.02), (40, 2.6, 0.06), mat(0x28A0F0, 0.08, coat=1, bump=0.25, bscale=2), 0)
-    cyl((0.7, 4.7, 0.2), 0.42, 2.8, wood(0x9A6232, 0x744420), 0.05, (0, math.pi / 2, 0))
-    for x, y, c, d in ((-1.75, 1.05, 0xF03038, 1), (1.95, 2.2, 0x2C8CFF, -1)):
-        with group((x, y, 0), (0, 0, 0)):
-            box((0, 0, 0.45), (1.9, 0.95, 0.42), mat(c, 0.2, coat=1), 0.14)
-            box((-0.1 * d, 0, 0.82), (1.0, 0.82, 0.42), mat(0xD8F0FF, 0.1, coat=1), 0.14)
-            box((-0.1 * d, 0, 1.03), (0.85, 0.75, 0.07), mat(c, 0.2, coat=1), 0.03)
-            for sx in (-0.58, 0.58):
-                for sy in (-0.45, 0.45):
-                    cyl((sx, sy, 0.26), 0.25, 0.2, mat(0x17181C, 0.5), 0.05, q := (math.pi / 2, 0, 0))
-                    cyl((sx, sy * 1.12, 0.26), 0.12, 0.14, steel(), 0.02, q)
-            ball((0.94 * d, -0.3, 0.48), 0.11, mat(0xFFF6C0, emit=2))
-    y = mat(0xFFD21E, 0.75, bump=0.3, bscale=12)
-    with group((0.1, -1.25, 0), (0, 0, 0.45), 1.12):
-        ball((0, 0, 0.72), 0.62, y, (1, 1.05, 0.9))
-        ball((0, -0.12, 1.45), 0.46, y)
-        eyes((0, -0.52, 1.52), 0.19, 0.09, white=False)
-        cyl((0, -0.64, 1.36), 0.14, 0.3, mat(0xFF8A14, 0.4), 0, (math.pi / 2, 0, 0), 0.0)
-        for s in (-1, 1):
-            ball((s * 0.58, 0.05, 0.76), 0.32, y, (0.4, 1, 0.75))
-            limb((s * 0.2, -0.05, 0.25), (s * 0.22, -0.08, 0.05), 0.05, mat(0xFF8A14, 0.4))
-            ball((s * 0.22, -0.2, 0.05), 0.14, mat(0xFF8A14, 0.4), (1, 1.5, 0.35))
-        for i in range(3):
-            ball((0, -0.12 + 0.12 * i, 1.94 - 0.04 * i), 0.09, mat(0xF03038, 0.4), (0.7, 1, 1.4))
-    grass(70, (-4, 4, -3.4, 0.0), 0, h=0.22, avoid=lambda x, y: math.hypot(x, y + 1.3) < 0.8)
-    cam((0.3, -8.6, 5.6), (0.1, 0.75, 0.55), 56)
-
-
-@scene
 def warp():
     """Воронка: кораблик на краю, из глубины лезут пришельцы."""
     world(0x2A0E60, 0x0A0420, 0.7)
@@ -1123,16 +978,21 @@ def well():
 
 @scene
 def bun():
-    """Колобок в неоновом лабиринте, за ним лиса и волк."""
-    world(0x2A3A90, 0x0A0E30, 0.7)
-    studio(0.9)
-    ground(0x141C50, None, 0, bump=0, rough=0.25)
-    ne = mat(0x3A8CFF, 0.2, emit=2.5)
-    for path in ([(-4.5, 3.1), (4.5, 3.1)], [(-4.5, -1.75), (-1.6, -1.75), (-1.6, -4)], [(4.5, -1.75), (1.6, -1.75), (1.6, -4)]):
-        for a, b in zip(path, path[1:]):
-            limb((*a, 0.3), (*b, 0.3), 0.13, ne)
+    """Колобок на лесной тропинке между живыми изгородями, за ним лиса и волк."""
+    world(0x8CD0F0, 0xD8F0B8, 1.0)
+    studio(1.0)
+    ground(0xB8864E, 0x9C6C3A, 0, bscale=1.2, bump=0.4)
+    hg = [mat(c, 0.85, c2=c2, bump=1, bscale=6) for c, c2 in ((0x2F8A34, 0x4CB040), (0x38963A, 0x58BC48))]
+    rnd = random.Random(7)
+    def hedge(x0, x1, y0, y1, h):
+        box(((x0 + x1) / 2, (y0 + y1) / 2, h / 2), (x1 - x0, y1 - y0, h), hg[0], 0.15)
+        for _ in range(int((x1 - x0) * (y1 - y0) * 7) + 4):
+            rock((rnd.uniform(x0, x1), rnd.uniform(y0, y1), h * rnd.uniform(0.85, 1.0)), rnd.uniform(0.26, 0.4), hg[rnd.randrange(2)], rnd.random() * 9)
+    hedge(-5.5, 5.5, 3.0, 4.2, 1.5)
+    hedge(-5.5, -1.75, -3.6, -1.7, 0.7)
+    hedge(1.75, 5.5, -3.6, -1.7, 0.7)
     for x, y in ((0, -2.35), (0, -3.1), (2.5, -0.35), (3.3, -0.35)):
-        ball((x, y, 0.3), 0.15, mat(0xFFE8A0, emit=2))
+        ball((x, y, 0.2), 0.16, mat(0xE8203A, 0.15, coat=1))
     bn = mat(0xF2B04A, 0.5, c2=0xE09030, bump=0.12, bscale=2, coat=0.35)
     with group((0.35, -0.75, 0.98), (0, 0.1, 0.12)):
         ball((0, 0, 0), 1.0, bn, (1, 0.97, 0.95))
@@ -1194,6 +1054,257 @@ def salute():
             k = i / 8
             ball((0.22 + 0.95 * k, 0.15, 0.25 + 1.0 * k), 0.4 * (1 - 0.8 * k), mat((0xFFD050, 0xFF9020, 0xFF5010)[min(2, i // 3)], emit=4 - 2 * k))
     cam((0, -11, 0.3), (0, 0, 0), 66)
+
+
+@scene
+def slice():
+    """«Борщ»: разрезанные свёкла и капуста, картошка, помидор и злой перец."""
+    world(0xBFF0EA, 0x50B8B0, 0.8)
+    studio(1.0)
+    for i in range(-5, 6):
+        for j in range(-5, 6):
+            box((i * 0.95, 3, j * 0.95), (0.95, 0.1, 0.95), mat((0x18A8A0, 0x7ADCD2, 0xE4FAF6)[(i % 2) + (j % 2)], 0.85), 0)
+    q = (math.pi / 2, 0, 0)
+
+    def half(r, skin, flesh, sx=1.0):             # половинка: срез смотрит в -Y
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=r)
+        o = bpy.context.object
+        for v in o.data.vertices:
+            v.co.y = max(0, v.co.y)
+        o.scale = (sx, 1, 1)
+        done(o, skin)
+        cyl((0, 0, 0), r * 0.98, 0.05, flesh, 0, q).scale = (sx, 1, 1)
+    bs, bf, br = mat(0x7A1238, 0.5, bump=0.3, bscale=8), mat(0xC8185C, 0.25, coat=0.7), mat(0xF07AA8, 0.4)
+    leaf, stem = mat(0x3FA83A, 0.5, bump=0.3), mat(0xC01850, 0.4)
+    for p, rot, up in (((-1.45, 0, 1.3), (0, -0.5, 0.25), True), ((-0.1, 0.2, 0.2), (0, 2.5, -0.3), False)):
+        with group(p, rot):
+            half(1.0, bs, bf)
+            for r in (0.32, 0.56, 0.78):
+                torus((0, -0.03, 0), r, 0.025, br, q)
+            if up:
+                for k in (-0.35, 0, 0.35):
+                    tube([(0, 0.1, 0.9), (k * 0.6, 0.1, 1.3), (k * 1.6, 0.1, 1.65)], 0.06, stem)
+                    ball((k * 1.9, 0.1, 1.8), 0.3, leaf, (0.6, 0.25, 1.1), (0, k, 0))
+            else:
+                tube([(0, 0.1, -0.9), (0.03, 0.1, -1.25), (0.15, 0.1, -1.55)], 0.13, bs, [1.3, 0.6, 0.1])
+    cg, cw = mat(0x7CC85A, 0.5, bump=0.4, bscale=4), mat(0xF2F8D8, 0.4)
+    with group((1.75, 0.1, 1.25), (0, 0.4, -0.35)):
+        half(1.15, cg, cw)
+        for k in range(1, 6):
+            for s in (-1, 1):
+                r = 0.17 * k
+                tube([(s * 0.06, -0.05, -0.75 + 0.1 * k), (s * r * 1.15, -0.05, -0.3), (s * r * 1.1, -0.05, 0.25), (s * 0.05, -0.05, 0.2 * k)], 0.03, mat(0x8CCB62, 0.5))
+        box((0, -0.03, -0.75), (0.24, 0.06, 0.5), mat(0xDDEBB0, 0.5), 0.02)
+    rock((-1.95, -0.3, -1.05), 0.72, mat(0xC89A5C, 0.8, c2=0xB08044, bump=0.2, bscale=3), 2)
+    with group((1.95, -0.3, -0.85), (0.2, 0.3, 0)):
+        ball((0, 0, 0), 0.72, mat(0xEE2A1C, 0.1, coat=1), (1, 1, 0.88))
+        for i in range(5):
+            a = i * 2 * math.pi / 5
+            limb((0, 0, 0.64), (0.3 * math.cos(a), 0.3 * math.sin(a), 0.66), 0.045, leaf)
+    with group((0.05, -0.8, -1.85), (0, 0.15, 0)):
+        tube([(0, 0, 0.75), (0, 0, 0.3), (0.05, 0, -0.35), (0.45, 0, -0.95)], 0.52, mat(0xE01420, 0.1, coat=1), [0.9, 1.15, 0.8, 0.1])
+        cyl((0, 0, 0.82), 0.4, 0.14, leaf, 0.05)
+        tube([(0, 0, 0.85), (-0.05, 0, 1.1), (-0.22, 0, 1.25)], 0.09, leaf)
+        ball((-0.25, 0, 1.42), 0.17, mat(0xFFA01E, emit=8), (0.8, 0.8, 1.5))
+        eyes((0, -0.5, 0.32), 0.21, 0.17, (0, -0.1))
+        for s in (-1, 1):
+            limb((s * 0.06, -0.66, 0.45), (s * 0.4, -0.6, 0.64), 0.05, mat(0x3A060A))
+        tube([(-0.2, -0.54, -0.1), (0, -0.56, 0.0), (0.2, -0.54, -0.1)], 0.035, mat(0x3A060A))
+    cam((0, -11, 0), (0, 0, 0), 66)
+
+
+@scene
+def vortex():
+    """Солнце в центре, вокруг светящиеся дуги с проходами и комета."""
+    world(0x1C2468, 0x080A28, 0.6)
+    studio(0.6)
+    ground(0x141A58, 0x202878, -0.5, bump=0, rough=0.4, bscale=0.6)
+    rnd = random.Random(3)
+    for _ in range(50):
+        ball((rnd.uniform(-5, 5), rnd.uniform(-5, 5), 0.02), rnd.uniform(0.02, 0.05), mat(0xFFFFFF, emit=3))
+    y = mat(0xFFC21A, 0.35, emit=0.9)
+    with group((0, 0, 0.35), (0.42, 0, 0)):       # лицо повёрнуто к камере
+        ball((0, 0, 0), 0.95, y, (1, 1, 0.7))
+        for i in range(12):
+            a = i * math.pi / 6
+            ball((1.12 * math.cos(a), 1.12 * math.sin(a), 0), 0.2, mat(0xFF9A1E, 0.3, emit=1), (1.5, 0.6, 0.6), (0, 0, a))
+        k = mat(0x3A1C08, 0.2)
+        for s in (-1, 1):
+            ball((s * 0.32, 0.16, 0.6), 0.12, k, (0.85, 1.3, 0.6))
+            ball((s * 0.36, 0.24, 0.68), 0.035, mat(0xFFFFFF, emit=2))
+            ball((s * 0.56, -0.12, 0.5), 0.13, mat(0xFF7A4A, 0.6), (1, 0.7, 0.4))
+        tube([(-0.32, -0.16, 0.62), (0, -0.44, 0.66), (0.32, -0.16, 0.62)], 0.045, k)
+    for r, c, segs in ((1.85, 0xFF4FA0, ((0.3, 2.2), (2.9, 5.4))), (2.75, 0x30D8FF, ((-0.75, 0.75), (1.4, 3.3), (3.9, 5.0)))):
+        for a0, a1 in segs:
+            n = 14
+            tube([(r * math.cos(a0 + (a1 - a0) * i / n), r * math.sin(a0 + (a1 - a0) * i / n), 0.2) for i in range(n + 1)], 0.17, mat(c, 0.2, coat=1, emit=1.6))
+    for i in range(9):
+        a = 1.05 + 0.085 * i
+        ball((2.3 * math.cos(a), 2.3 * math.sin(a), 0.3), 0.24 * (1 - i / 10), mat((0xFFFFFF, 0xB8E4FF)[i > 0], emit=3 - 0.25 * i))
+    cam((0, -4.2, 9.6), (0, -0.05, 0), 55)
+
+
+@scene
+def stack():
+    """«Торт»: коржи с кремом, верхний сдвинут, вишенка."""
+    world(0xFFD0E0, 0xF59AC0, 1.0)
+    studio(1.0)
+    box((0, 6, 0), (40, 0.4, 40), mat(0xF7A8C8, 0.8), 0)
+    cyl((0, 0, -2.75), 2.35, 0.14, mat(0xFFFFFF, 0.15, coat=1), 0.05)
+    cr = mat(0xFFF8EC, 0.4, sss=0.2)
+    layers = (0x5A2E18, 0xF0587C, 0xF8DC9C, 0x5A2E18, 0xF0587C)
+    for i, c in enumerate(layers):
+        z, dx = -2.3 + i * 0.82, 0.0 if i < 4 else 0.62
+        r = 1.72 - 0.05 * i
+        cyl((dx, 0, z), r, 0.62, mat(c, 0.8, bump=0.6, bscale=12), 0.08)
+        cyl((dx, 0, z + 0.39), r + 0.05, 0.24, cr, 0.11)
+        for k in range(18):                       # потёки крема
+            a = k * math.pi / 9
+            h = 0.12 + 0.14 * ((k * 7 + i * 3) % 5) / 4
+            ball((dx + (r + 0.0) * math.cos(a), (r + 0.0) * math.sin(a), z + 0.3), 0.15, cr, (1, 1, 1 + h * 4))
+    for k in range(8):
+        a = k * math.pi / 4
+        cyl((0.62 + 1.12 * math.cos(a), 1.12 * math.sin(a), 1.66), 0.24, 0.34, cr, 0.03, r2=0.04)
+    ball((0.62, -0.1, 1.92), 0.42, mat(0xD80E24, 0.05, coat=1))
+    tube([(0.62, -0.1, 2.25), (0.7, -0.1, 2.6), (1.0, -0.1, 2.9)], 0.04, mat(0x4A7A20))
+    cam((0, -10.5, 3.6), (0.12, 0, -0.08), 60)
+
+
+@scene
+def knives():
+    """«Вилки»: головка сыра, в ней торчат вилки, на краю помидорка."""
+    world(0x80A8F0, 0x2C50A8, 0.8)
+    studio(1.0)
+    box((0, 3, 0), (40, 0.5, 40), mat(0x3A62C0, 0.6), 0)
+    q = (math.pi / 2, 0, 0)
+    ch = mat(0xFFC93A, 0.4, coat=0.4, sss=0.15)
+    o = cyl((0, 0, 0), 1.6, 0.9, ch, 0, q)
+    rnd = random.Random(9)
+    for x, z, r in ((-0.7, 0.6, 0.34), (0.5, 0.85, 0.24), (0.75, -0.1, 0.38), (-0.35, -0.45, 0.28), (0.25, -0.95, 0.26), (-1.05, -0.35, 0.2), (0.0, 0.25, 0.17), (-0.15, 1.15, 0.15), (1.15, 0.6, 0.16), (-0.75, -1.05, 0.17)):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=r, location=(x, -0.45 - r * 0.25, z))
+        h = bpy.context.object
+        h.data.materials.append(mat(0xE09A18, 0.5))
+        for p in h.data.polygons:
+            p.use_smooth = True
+        h.hide_render = True
+        m = o.modifiers.new("h", "BOOLEAN")
+        m.object, m.operation, m.solver = h, "DIFFERENCE", "EXACT"
+    bevel(o, 0.05)
+    st = mat(0xE8EEF8, 0.15, metal=0.6, coat=1)
+    for a in (-2.6, -1.6, 0.45, 1.5, 2.75):
+        with group((0, 0, 0), (0, a, 0)):
+            for x in (-0.18, -0.06, 0.06, 0.18):
+                limb((x, 0, 1.45), (x, 0, 2.0), 0.035, st)
+            box((0, 0, 2.08), (0.44, 0.09, 0.26), st, 0.04)
+            limb((0, 0, 2.2), (0, 0, 2.55), 0.065, st)
+            box((0, 0, 2.85), (0.24, 0.18, 0.75), mat(0xE8364A, 0.25, coat=0.8), 0.08)
+    with group((-0.95, -0.1, 1.72), (0.1, -0.5, 0)):
+        ball((0, 0, 0), 0.42, mat(0xEE2018, 0.08, coat=1))
+        for i in range(5):
+            a = i * 2 * math.pi / 5
+            limb((0, 0, 0.4), (0.24 * math.cos(a), 0.24 * math.sin(a), 0.4), 0.035, mat(0x3F9A34, 0.5))
+        tube([(0, 0, 0.4), (0.02, 0, 0.55), (0.1, 0, 0.66)], 0.035, mat(0x3F9A34, 0.5))
+    cam((0.6, -11, 1.0), (0, 0, 0.05), 59)
+
+
+@scene
+def road():
+    """Ёжик с яблоком перед дорогой, машины и река с бревном."""
+    world(0x8CD0FF, 0xE0F6D0, 1.0)
+    studio(1.0)
+    ground(0x7CCB4C, 0x68B83C, 0, bscale=1)
+    q = (math.pi / 2, 0, 0)
+    box((0, 1.6, 0.02), (40, 2.6, 0.06), mat(0x4A4D58, 0.85), 0)
+    for i in range(-6, 7):
+        box((i * 1.4, 1.6, 0.06), (0.7, 0.1, 0.02), mat(0xFFFFFF, 0.6), 0)
+    box((0, 4.8, 0.02), (40, 2.6, 0.06), mat(0x28A0F0, 0.08, coat=1, bump=0.25, bscale=2), 0)
+    cyl((0.7, 4.7, 0.2), 0.42, 2.8, wood(0x9A6232, 0x744420), 0.05, (0, math.pi / 2, 0))
+    for x, y, c, d in ((-1.85, 1.25, 0xF03038, 1), (2.0, 2.3, 0x2C8CFF, -1)):
+        with group((x, y, 0)):
+            box((0, 0, 0.45), (1.9, 0.95, 0.42), mat(c, 0.2, coat=1), 0.14)
+            box((-0.1 * d, 0, 0.82), (1.0, 0.82, 0.42), mat(0xD8F0FF, 0.1, coat=1), 0.14)
+            box((-0.1 * d, 0, 1.03), (0.85, 0.75, 0.07), mat(c, 0.2, coat=1), 0.03)
+            for sx in (-0.58, 0.58):
+                for sy in (-0.45, 0.45):
+                    cyl((sx, sy, 0.26), 0.25, 0.2, mat(0x17181C, 0.5), 0.05, q)
+                    cyl((sx, sy * 1.12, 0.26), 0.12, 0.14, steel(), 0.02, q)
+            ball((0.94 * d, -0.3, 0.48), 0.11, mat(0xFFF6C0, emit=2))
+    sk, sp = mat(0xF0CBA0, 0.7), [mat(c, 0.6) for c in (0x6A4A38, 0x4E3528, 0x8A6A50)]
+    with group((0.05, -1.35, 0), (0, 0, 0.5), 1.1):
+        ball((0, 0.2, 0.78), 0.74, sp[1], (1, 1.1, 0.95))
+        ball((0, -0.42, 0.66), 0.55, sk, (1, 0.95, 0.95))
+        ball((0, -0.95, 0.6), 0.27, sk, (0.9, 1.2, 0.8))
+        ball((0, -1.26, 0.68), 0.13, mat(0x15151A, 0.1, coat=1))
+        eyes((0, -0.88, 0.88), 0.24, 0.12, white=False)
+        rnd = random.Random(1)
+        g = math.pi * (3 - math.sqrt(5))
+        for i in range(230):                      # иголки
+            z = 1 - 2 * (i + 0.5) / 230
+            a, k = i * g, math.sqrt(1 - z * z)
+            n = Vector((k * math.cos(a), k * math.sin(a), z))
+            if n.y < -0.38 - 0.25 * n.z or n.z < -0.55:
+                continue
+            b = Vector((n.x * 0.7, 0.2 + n.y * 0.78, 0.78 + n.z * 0.68))
+            d = (n + Vector((0, 0.35, 0.1))).normalized()
+            tube([b, b + d * rnd.uniform(0.32, 0.44)], 0.055, sp[rnd.randrange(3)], [1, 0.08])
+        for s in (-1, 1):
+            ball((s * 0.46, -0.4, 1.12), 0.15, sk, (1, 0.5, 1))
+            ball((s * 0.3, -0.55, 0.1), 0.16, sk, (1, 1.4, 0.6))
+        with group((0.05, 0.1, 1.86), (0.1, 0.2, 0)):
+            for i in range(5):
+                a = i * 2 * math.pi / 5
+                ball((0.12 * math.cos(a), 0.12 * math.sin(a), 0), 0.32, APPLE(), (1, 1, 1.05))
+            tube([(0, 0, 0.26), (0.02, 0, 0.45), (0.1, 0, 0.55)], 0.04, mat(0x5A3718))
+            ball((0.2, 0, 0.5), 0.15, mat(0x3FBF3A, 0.4), (1, 0.45, 0.25), (0, -0.4, 0))
+    grass(70, (-4, 4, -3.4, 0.0), 0, h=0.22, avoid=lambda x, y: math.hypot(x, y + 1.4) < 1.1)
+    cam((0.3, -8.6, 5.4), (0.1, 0.55, 0.65), 56)
+
+
+@scene
+def hamster():
+    """«Хомяки»: хомяк в шлеме летит из рогатки в крепость из дерева и льда."""
+    world(0x4CA8F0, 0xD8F2FF, 1.0)
+    studio(1.0)
+    ground(0x74C64A, 0x5EB03A, -2.5, bscale=1)
+    hills(-2.6)
+    wd, ice = wood(0xC08848, 0x986430), mat(0xA8E4FF, 0.05, coat=1, trans=0.5, emit=0.12)
+    for z, x, w, m in ((-1.75, 1.0, 0.32, wd), (-1.75, 2.5, 0.32, wd), (0.15, 1.15, 0.3, ice), (0.15, 2.35, 0.3, ice)):
+        box((x, 0.6, z), (w, 0.7, 1.5), m, 0.04)
+    box((1.75, 0.6, -0.82), (2.2, 0.8, 0.3), ice, 0.04)
+    box((1.75, 0.6, 1.05), (1.8, 0.8, 0.28), wd, 0.04)
+    for x, z, k in ((1.75, -1.95, 1.0), (1.75, -0.2, 0.85), (1.75, 1.6, 0.8)):
+        with group((x, 0.45, z), scale=k):        # роботы
+            box((0, 0, 0), (0.85, 0.7, 0.7), mat(0x9AA6B8, 0.3, metal=0.5), 0.12)
+            box((0, -0.34, 0.02), (0.65, 0.06, 0.36), mat(0x18202C, 0.2), 0.05)
+            for s in (-1, 1):
+                ball((s * 0.16, -0.39, 0.03), 0.085, mat(0xFF3A30, emit=4))
+            limb((0, 0, 0.35), (0, 0, 0.55), 0.035, steel())
+            ball((0, 0, 0.6), 0.08, mat(0xFF3A30, emit=2))
+    sw = wood(0x8A5228, 0x6A3C1A)                 # рогатка
+    limb((-2.35, 0.3, -2.6), (-2.35, 0.3, -1.6), 0.15, sw)
+    for s in (-1, 1):
+        tube([(-2.35, 0.3, -1.6), (-2.35 + s * 0.3, 0.3, -1.35), (-2.35 + s * 0.42, 0.3, -0.8)], 0.13, sw)
+    tube([(-2.77, 0.2, -0.85), (-2.35, 0.0, -1.05), (-1.93, 0.2, -0.85)], 0.05, mat(0xD82030, 0.5))
+    f, wh = mat(0xE8A04A, 0.85, bump=0.6, bscale=14), mat(0xFFF4E4, 0.85, bump=0.4, bscale=14)
+    with group((-0.85, -0.6, 0.6), (0.1, 0.45, 0.6), 1.12):
+        ball((0, 0.25, -0.35), 0.72, f, (1, 1.0, 1.05))
+        ball((0, -0.1, -0.4), 0.55, wh, (1, 0.9, 1))
+        ball((0, -0.1, 0.45), 0.72, f, (1.08, 0.95, 0.92))
+        for s in (-1, 1):
+            ball((s * 0.36, -0.55, 0.22), 0.34, wh, (1, 0.8, 0.85))
+            ball((s * 0.66, -0.05, 0.98), 0.2, f, (1, 0.5, 1))
+            limb((s * 0.55, -0.1, -0.15), (s * 0.95, -0.45, 0.2), 0.12, f)
+            ball((s * 0.35, 0.1, -1.1), 0.2, mat(0xFFB0A8, 0.5), (0.8, 1.3, 0.8))
+        ball((0, -0.86, 0.36), 0.09, mat(0xFF7A8A, 0.3))
+        box((0, -0.82, 0.08), (0.17, 0.06, 0.17), mat(0xFFFFFF, 0.2), 0.02)
+        eyes((0, -0.76, 0.5), 0.27, 0.14, white=False)
+        h = mat(0x2C6CF0, 0.12, coat=1)
+        ball((0, 0.12, 0.86), 0.72, h, (1.04, 0.95, 0.68))
+        torus((0, 0.12, 0.86), 0.74, 0.05, mat(0xFFFFFF, 0.3), (-0.12, 0, 0))
+        prism(starpts(0.2), 0.05, mat(0xFFD23A, 0.3, emit=0.4), (0, -0.48, 1.13), (math.pi / 2 - 0.6, 0, 0), 0)
+    for i in range(5):
+        ball((-1.65 - 0.2 * i, 0, 0.0 - 0.22 * i), 0.13 - 0.018 * i, mat(0xFFFFFF, 0.9, emit=0.4))
+    cam((0, -11.5, 0.7), (0.05, 0, -0.1), 66)
 
 
 # ---------- запуск ----------
