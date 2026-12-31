@@ -39,6 +39,7 @@ typedef struct {
 } arc_game_t;
 
 extern const arc_game_t arc_pinball, arc_bricks, arc_bubbles, arc_slimes, arc_moles, arc_bombs, arc_eggs;
+extern const arc_game_t arc_slice, arc_vortex, arc_stack, arc_knives, arc_road, arc_warp, arc_rocks, arc_well, arc_bun, arc_salute;
 
 /* ---------- услуги оболочки (arcade_app.c) ---------- */
 
@@ -84,6 +85,8 @@ void ar_line(float x0, float y0, float x1, float y1, float w, uint32_t c);
 void ar_arc(float x, float y, float r, float w, float a0, float a1, uint32_t c);
 void ar_rect(float x, float y, float w, float h, float r, uint32_t c);   /* x, y — центр */
 void ar_star(float x, float y, float r, float rot, uint32_t c);
+void ar_poly(const float *xy, int n, uint32_t c);        /* выпуклый многоугольник, n до 16, xy — x0 y0 x1 y1… */
+void ar_half(float x, float y, float r, float a, uint32_t c);   /* половина круга от угла a до a + 180° */
 bool ar_ball_make(ar_sprite_t *s, float r, uint32_t c);  /* блестящий шарик */
 void ar_blit(const ar_sprite_t *s, float x, float y);    /* x, y — центр */
 void ar_text(float x, float y, const lv_font_t *f, uint32_t c, const char *text); /* центр строки */
@@ -91,6 +94,8 @@ int  ar_text_width(const lv_font_t *f, const char *text);
 
 uint16_t ar_565(uint32_t c);
 uint32_t ar_mix(uint32_t a, uint32_t b, float k);        /* k = 0 → a, 1 → b */
+
+uint32_t ar_hue(float h, float sat, float v);            /* цвет по кругу: h по модулю 1 */
 
 /* ---------- мелочи ---------- */
 
