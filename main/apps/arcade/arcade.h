@@ -39,7 +39,7 @@ typedef struct {
 } arc_game_t;
 
 extern const arc_game_t arc_pinball, arc_bricks, arc_bubbles, arc_slimes, arc_moles, arc_bombs, arc_eggs;
-extern const arc_game_t arc_slice, arc_vortex, arc_stack, arc_knives, arc_road, arc_warp, arc_rocks, arc_well, arc_bun, arc_salute;
+extern const arc_game_t arc_slice, arc_vortex, arc_stack, arc_knives, arc_road, arc_warp, arc_rocks, arc_well, arc_bun, arc_salute, arc_hamster;
 
 /* ---------- услуги оболочки (arcade_app.c) ---------- */
 
