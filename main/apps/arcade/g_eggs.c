@@ -436,9 +436,11 @@ static void art(float x, float y, float t)
     for (int i = -1; i <= 1; i++) ar_ellipse(x + i * 24, y + 52, 11, 9, 0xFFF8E8);
 }
 
+extern const ar_cover_t cover_eggs;
+
 const arc_game_t arc_eggs = {
     .name = "Волк и яйца",
     .how = "Коснись угла, где яйцо, —\nволк подставит корзину.\nС каждым уровнем быстрее",
     .key = "arc_eggs", .color = 0xE0533A,
-    .init = init, .step = step, .draw = draw, .touch = touch, .art = art,
+    .init = init, .step = step, .draw = draw, .touch = touch, .art = art, .cover = &cover_eggs,
 };

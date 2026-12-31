@@ -281,10 +281,13 @@ static void snake_destroy(void)
     pip_keep_awake(false);
 }
 
+extern const lv_image_dsc_t icon_snake;
+
 const pip_app_t snake_app = {
     .name = "Змейка",
     .icon = LV_SYMBOL_SHUFFLE,
     .color = 0x2E9E4F,
+    .image = &icon_snake,
     .create = snake_create,
     .destroy = snake_destroy,
 };
