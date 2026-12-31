@@ -2279,10 +2279,13 @@ static void patrol_destroy(void)
     pip_keep_awake(false);
 }
 
+extern const lv_image_dsc_t icon_patrol;
+
 const pip_app_t patrol_app = {
     .name = "Патруль",
     .icon = LV_SYMBOL_GPS,
     .color = 0x0A84FF,
+    .image = &icon_patrol,
     .create = patrol_create,
     .destroy = patrol_destroy,
 };

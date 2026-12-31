@@ -531,9 +531,11 @@ static void art(float x, float y, float t)
     ar_disc(x - 31 - 34 * sinf(p * AR_PI), by - 3, 3, 0xFFFFFF);
 }
 
+extern const ar_cover_t cover_pinball;
+
 const arc_game_t arc_pinball = {
     .name = "Пинбол",
     .how = "Касание слева и справа —\nфлипперы, посередине — оба.\nНаклон подталкивает шарик",
     .key = "arc_pinball", .color = 0xFF4D8D,
-    .init = init, .step = step, .draw = draw, .touch = touch, .art = art,
+    .init = init, .step = step, .draw = draw, .touch = touch, .art = art, .cover = &cover_pinball,
 };

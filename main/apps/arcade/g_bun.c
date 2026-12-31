@@ -546,9 +546,11 @@ static void art(float x, float y, float t)
     pie(x, y + 74, 1.7f);
 }
 
+extern const ar_cover_t cover_bun;
+
 const arc_game_t arc_bun = {
     .name = "Колобок",
     .how = "Свайп — повернуть.\nСъешь все крошки!\nПирожок пугает зверей",
     .key = "arc_bun", .color = 0xF5B84A,
-    .init = init, .step = step, .draw = draw, .touch = touch, .art = art,
+    .init = init, .step = step, .draw = draw, .touch = touch, .art = art, .cover = &cover_bun,
 };

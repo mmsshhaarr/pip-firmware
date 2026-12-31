@@ -199,10 +199,13 @@ static void simon_destroy(void)
     pip_sound_stop();
 }
 
+extern const lv_image_dsc_t icon_simon;
+
 const pip_app_t simon_app = {
     .name = "Саймон",
     .icon = LV_SYMBOL_AUDIO,
     .color = 0xBF5AF2,
+    .image = &icon_simon,
     .create = simon_create,
     .destroy = simon_destroy,
 };

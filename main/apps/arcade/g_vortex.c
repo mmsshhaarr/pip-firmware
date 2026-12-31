@@ -308,9 +308,11 @@ static void art(float x, float y, float t)
     comet(x, y, 44, rot + 1.5f * SECT + 0.6f * sinf(t * 3), cosf(t * 3) > 0 ? 1 : -1, t);
 }
 
+extern const ar_cover_t cover_vortex;
+
 const arc_game_t arc_vortex = {
     .name = "Вихрь",
     .how = "Держи палец слева или справа:\nкомета бежит вокруг солнца.\nПроскакивай в проходы!",
     .key = "arc_vortex", .color = 0xFF4FA8,
-    .init = init, .step = step, .draw = draw, .touch = touch, .art = art,
+    .init = init, .step = step, .draw = draw, .touch = touch, .art = art, .cover = &cover_vortex,
 };

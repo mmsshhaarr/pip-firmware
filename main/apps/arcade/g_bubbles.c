@@ -540,9 +540,11 @@ static void art(float x, float y, float t)
     ar_disc(x, y + 96 - 42 * fminf(1, p * 2), 13, COL[1 + (int)(t / 1.6f) % 6]);
 }
 
+extern const ar_cover_t cover_bubbles;
+
 const arc_game_t arc_bubbles = {
     .name = "Пузыри",
     .how = "Веди пальцем — прицел,\nотпусти — выстрел.\nСобирай по три одного цвета",
     .key = "arc_bubbles", .color = 0x2F9BFF,
-    .init = init, .step = step, .draw = draw, .touch = touch, .art = art,
+    .init = init, .step = step, .draw = draw, .touch = touch, .art = art, .cover = &cover_bubbles,
 };

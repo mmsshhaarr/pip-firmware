@@ -193,10 +193,13 @@ static void reaction_destroy(void)
     pip_keep_awake(false);
 }
 
+extern const lv_image_dsc_t icon_reaction;
+
 const pip_app_t reaction_app = {
     .name = "Реакция",
     .icon = LV_SYMBOL_CHARGE,
     .color = 0xFF9F0A,
+    .image = &icon_reaction,
     .create = reaction_create,
     .destroy = reaction_destroy,
 };

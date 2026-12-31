@@ -3,3 +3,7 @@ managed_components/
 sdkconfig
 sdkconfig.old
 dist/
+
+# рендеры значков: пересчитываются tools/icons/render.py
+tools/icons/png/
+__pycache__/

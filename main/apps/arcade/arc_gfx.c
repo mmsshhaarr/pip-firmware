@@ -244,6 +244,29 @@ void ar_ellipse(float x, float y, float rx, float ry, uint32_t c)
     }
 }
 
+void ar_cover(const ar_cover_t *c, float x, float y, float r, float dx, float dy)
+{
+    int x0, y0, x1, y1;
+    x += s_ox;
+    y += s_oy;
+    if (!box(x - r, y - r, x + r, y + r, &x0, &y0, &x1, &y1)) return;
+    int ox = (int)lroundf(x + dx) - AR_COVER / 2, oy = (int)lroundf(y + dy) - AR_COVER / 2;
+    for (int py = y0; py <= y1; py++) {
+        float k = r * r - (py - y) * (py - y);
+        int sy = py - oy;
+        if (k <= 0 || sy < 0 || sy >= AR_COVER) continue;
+        float h = sqrtf(k);
+        int a = (int)ceilf(x - h), b = (int)floorf(x + h);
+        if (a < x0) a = x0;
+        if (a < ox) a = ox;
+        if (b > x1) b = x1;
+        if (b > ox + AR_COVER - 1) b = ox + AR_COVER - 1;
+        uint16_t *row = s_dst + py * AR_W;
+        const uint8_t *src = c->px + sy * AR_COVER - ox;
+        for (int px = a; px <= b; px++) row[px] = c->pal[src[px]];
+    }
+}
+
 void ar_disc(float x, float y, float r, uint32_t c) { ar_ellipse(x, y, r, r, c); }
 
 void ar_ring(float x, float y, float r, float w, uint32_t c)

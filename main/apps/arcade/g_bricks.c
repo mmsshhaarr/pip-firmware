@@ -546,9 +546,11 @@ static void art(float x, float y, float t)
     ar_disc(x + r * cosf(a), y + r * sinf(a), 7, 0xFFFFFF);
 }
 
+extern const ar_cover_t cover_bricks;
+
 const arc_game_t arc_bricks = {
     .name = "Кирпичи",
     .how = "Веди пальцем вокруг центра —\nплатформа едет по ободу.\nПробейся к ядру!",
     .key = "arc_bricks", .color = 0x40C8FF,
-    .init = init, .step = step, .draw = draw, .touch = touch, .art = art,
+    .init = init, .step = step, .draw = draw, .touch = touch, .art = art, .cover = &cover_bricks,
 };

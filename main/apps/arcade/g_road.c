@@ -468,9 +468,11 @@ static void art(float x, float y, float t)
     hedgehog(x, y + 72 - 16 * j, 1.1f, 1, 0);
 }
 
+extern const ar_cover_t cover_road;
+
 const arc_game_t arc_road = {
     .name = "Перебежка",
     .how = "Коснись — прыжок вперёд,\nсвайп — в сторону и назад.\nНе стой долго: орёл!",
     .key = "arc_road", .color = 0x7ED957,
-    .init = init, .step = step, .draw = draw, .touch = touch, .art = art,
+    .init = init, .step = step, .draw = draw, .touch = touch, .art = art, .cover = &cover_road,
 };

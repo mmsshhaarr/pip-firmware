@@ -409,9 +409,11 @@ static void art(float x, float y, float t)
     }
 }
 
+extern const ar_cover_t cover_salute;
+
 const arc_game_t arc_salute = {
     .name = "Салют",
     .how = "Коснись неба — там раскроется\nфейерверк. Сбивай метеоры,\nспасай домики!",
     .key = "arc_salute", .color = 0xFF5A7A,
-    .init = init, .step = step, .draw = draw, .touch = touch, .art = art,
+    .init = init, .step = step, .draw = draw, .touch = touch, .art = art, .cover = &cover_salute,
 };

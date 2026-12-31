@@ -843,11 +843,14 @@ static bool g2048_back(void)
     return true;
 }
 
+extern const lv_image_dsc_t icon_g2048;
+
 const pip_app_t g2048_app = {
     .name = "2048",
     .icon = "2048",
     .icon_font = &pip_font_num25,
     .color = 0xE08A00,
+    .image = &icon_g2048,
     .create = g2048_create,
     .destroy = g2048_destroy,
     .on_back = g2048_back,
