@@ -146,6 +146,10 @@ static inline int32_t art_color(char c)
     case 'D': return 0x26262E;   /* тёмные брюки */
     case 'F': return 0x111114;   /* чёрная обувь */
     case 'f': return 0xEDEDED;   /* белые кеды */
+    case 'C': return 0xE5383B;   /* плащ брата */
+    case 'c': return 0xA4161A;
+    case 'V': return 0xC04DE0;   /* плащ сестры */
+    case 'v': return 0x7E2A9A;
     default:  return -1;         /* прозрачно */
     }
 }
@@ -169,16 +173,16 @@ static inline lv_image_dsc_t *img_alloc(int w, int h)
     return d;
 }
 
-/* Рисунок из строк: каждый символ — квадрат scale×scale, вокруг — белая
+/* Рисунок aw×ah из строк: каждый символ — квадрат scale×scale, вокруг — белая
  * «наклейка»-обводка толщиной ol, чтобы герой читался на любом фоне. */
-static inline lv_image_dsc_t *img_from_art(const char *const *rows, int scale, int ol)
+static inline lv_image_dsc_t *img_from_rows(const char *const *rows, int aw, int ah, int scale, int ol)
 {
-    int w = ART_W * scale + 2 * ol, h = ART_H * scale + 2 * ol;
+    int w = aw * scale + 2 * ol, h = ah * scale + 2 * ol;
     lv_image_dsc_t *d = img_alloc(w, h);
     if (!d) return NULL;
     lv_color32_t *px = (lv_color32_t *)d->data;
-    for (int ay = 0; ay < ART_H; ay++) {
-        for (int ax = 0; ax < ART_W; ax++) {
+    for (int ay = 0; ay < ah; ay++) {
+        for (int ax = 0; ax < aw; ax++) {
             int32_t c = art_color(rows[ay][ax]);
             if (c < 0) continue;
             lv_color32_t v = { .blue = c & 0xFF, .green = (c >> 8) & 0xFF, .red = (c >> 16) & 0xFF, .alpha = 255 };
@@ -203,4 +207,10 @@ static inline lv_image_dsc_t *img_from_art(const char *const *rows, int scale, i
         }
     }
     return d;
+}
+
+/* То же для обычных рисунков ART_W×ART_H */
+static inline lv_image_dsc_t *img_from_art(const char *const *rows, int scale, int ol)
+{
+    return img_from_rows(rows, ART_W, ART_H, scale, ol);
 }
