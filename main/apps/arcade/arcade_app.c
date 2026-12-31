@@ -20,7 +20,7 @@ typedef struct { float x, y, vx, vy, t, life, r; uint32_t c; } part_t;
 typedef struct { float x, y, t; uint32_t c; char s[24]; } pop_t;
 
 static const arc_game_t *const GAMES[] = {
-    &arc_eggs, &arc_hamster, &arc_slice, &arc_bun, &arc_road, &arc_warp, &arc_rocks, &arc_well, &arc_salute,
+    &arc_eggs, &arc_hamster, &arc_roll, &arc_beads, &arc_flask, &arc_slice, &arc_bun, &arc_warp, &arc_rocks,
     &arc_vortex, &arc_knives, &arc_stack,
     &arc_pinball, &arc_slimes, &arc_bricks, &arc_bubbles, &arc_bombs, &arc_moles,
 };
@@ -169,6 +169,13 @@ static void start_game(void)
         return;
     }
     set_state(ST_READY);
+}
+
+void ar_save(void)                       /* запомнить счёт, не заканчивая игру */
+{
+    if (ar_score <= (int)s_best[s_sel]) return;
+    s_best[s_sel] = ar_score;
+    pip_store_set(GAMES[s_sel]->key, ar_score);
 }
 
 void ar_over(void)
