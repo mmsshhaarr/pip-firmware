@@ -10,7 +10,7 @@ OUT = os.path.join(HERE, "../../main/icons")
 ICON, COVER = 92, 248            # PIP_ICON_SIZE в pip_os.h и AR_COVER в arcade.h
 ICONS = "arcade runner flight patrol race g2048 maze snake pong reaction simon".split()
 COVERS = ("eggs pinball slimes bricks bubbles bombs moles "
-          "slice vortex stack knives road warp rocks well bun salute hamster").split()
+          "slice vortex stack knives warp rocks bun hamster roll beads flask").split()
 
 
 def c565(r, g, b):

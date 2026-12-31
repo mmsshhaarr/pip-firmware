@@ -48,12 +48,13 @@ typedef struct {
 } arc_game_t;
 
 extern const arc_game_t arc_pinball, arc_bricks, arc_bubbles, arc_slimes, arc_moles, arc_bombs, arc_eggs;
-extern const arc_game_t arc_slice, arc_vortex, arc_stack, arc_knives, arc_road, arc_warp, arc_rocks, arc_well, arc_bun, arc_salute, arc_hamster;
+extern const arc_game_t arc_slice, arc_vortex, arc_stack, arc_knives, arc_warp, arc_rocks, arc_bun, arc_hamster, arc_roll, arc_beads, arc_flask;
 
 /* ---------- услуги оболочки (arcade_app.c) ---------- */
 
 extern int ar_score;
 void ar_over(void);                                   /* игра окончена */
+void ar_save(void);                                   /* запомнить счёт, если рекорд; игра идёт дальше */
 void ar_pop(float x, float y, uint32_t color, const char *text);   /* всплывающая надпись */
 void ar_title(const char *text, uint32_t color);      /* крупная надпись на секунду */
 void ar_burst(float x, float y, int n, uint32_t color, float speed); /* искры */
