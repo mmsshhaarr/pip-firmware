@@ -48,7 +48,7 @@ typedef struct {
 } arc_game_t;
 
 extern const arc_game_t arc_pinball, arc_bricks, arc_bubbles, arc_slimes, arc_moles, arc_bombs, arc_eggs;
-extern const arc_game_t arc_slice, arc_vortex, arc_stack, arc_knives, arc_warp, arc_rocks, arc_bun, arc_hamster, arc_roll, arc_beads, arc_flask;
+extern const arc_game_t arc_slice, arc_vortex, arc_stack, arc_knives, arc_warp, arc_rocks, arc_bun, arc_hamster, arc_roll, arc_beads, arc_flask, arc_bridge;
 
 /* ---------- услуги оболочки (arcade_app.c) ---------- */
 
@@ -86,6 +86,7 @@ void ar_touched(int x0, int y0, int x1, int y1);      /* прямо в буфе�
 
 void ar_alpha(float a);              /* прозрачность следующих фигур, 0..1 */
 void ar_offset(float x, float y);    /* сдвиг следующих фигур */
+void ar_offset_get(int *x, int *y);  /* тот же сдвиг для тех, кто пишет прямо в ar_pixels() */
 void ar_clip_bottom(float y);        /* не рисовать ниже y (AR_W — без ограничения) */
 void ar_disc(float x, float y, float r, uint32_t c);
 void ar_ellipse(float x, float y, float rx, float ry, uint32_t c);
