@@ -190,6 +190,7 @@ static inline uint32_t cover(float k)    /* доля пикселя → непр
 
 void ar_alpha(float a) { s_a = (uint32_t)(ar_clamp(a, 0, 1) * 32 + 0.5f); }
 void ar_offset(float x, float y) { s_ox = x; s_oy = y; }
+void ar_offset_get(int *x, int *y) { *x = (int)lroundf(s_ox); *y = (int)lroundf(s_oy); }
 void ar_clip_bottom(float y) { s_cy1 = (int)ar_clamp(y, 0, AR_W); }
 
 /* Рамка фигуры → целые границы внутри экрана; false — рисовать нечего */

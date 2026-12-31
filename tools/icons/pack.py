@@ -10,7 +10,7 @@ OUT = os.path.join(HERE, "../../main/icons")
 ICON, COVER = 92, 248            # PIP_ICON_SIZE в pip_os.h и AR_COVER в arcade.h
 ICONS = "arcade runner flight patrol race g2048 maze snake pong reaction simon".split()
 COVERS = ("eggs pinball slimes bricks bubbles bombs moles "
-          "slice vortex stack knives warp rocks bun hamster roll beads flask").split()
+          "slice vortex stack knives warp rocks bun hamster roll beads flask bridge").split()
 
 
 def c565(r, g, b):
@@ -64,7 +64,7 @@ const ar_cover_t cover_{name} = {{ (const uint16_t *)pal, (const uint8_t *)px }}
 
 
 os.makedirs(OUT, exist_ok=True)
-for n in sys.argv[1:] or ICONS + COVERS:
+for n in (sys.argv[1:] or ICONS + COVERS) if __name__ == "__main__" else ():
     if n in ICONS:
         open(f"{OUT}/icon_{n}.c", "w").write(icon(n))
     if n in COVERS:
