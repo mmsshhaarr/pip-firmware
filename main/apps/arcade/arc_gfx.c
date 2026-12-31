@@ -157,6 +157,17 @@ uint32_t ar_mix(uint32_t a, uint32_t b, float k)
     return (uint32_t)(r << 16 | g << 8 | l);
 }
 
+uint32_t ar_hue(float h, float sat, float v)
+{
+    float k[3];
+    for (int i = 0; i < 3; i++) {
+        float p = h + (i == 0 ? 1.0f : i == 1 ? 2.0f / 3 : 1.0f / 3);
+        p = fabsf((p - floorf(p)) * 6 - 3) - 1;
+        k[i] = v * (1 - sat + sat * ar_clamp(p, 0, 1)) * 255;
+    }
+    return (uint32_t)k[0] << 16 | (uint32_t)k[1] << 8 | (uint32_t)k[2];
+}
+
 /* Смешать два пикселя RGB565, a = 0..32 */
 static inline uint16_t blend(uint16_t bg, uint16_t fg, uint32_t a)
 {
@@ -397,6 +408,75 @@ void ar_star(float x, float y, float r, float rot, uint32_t c)
             put(&row[px], col, cover(0.5f - m2));
         }
     }
+}
+
+/* Выпуклый многоугольник: точка внутри, если она по нужную сторону всех рёбер.
+ * В каждой строке расстояние до ребра линейно, поэтому границы сплошной части
+ * считаются сразу, а по пикселям проходим только сглаженные края. */
+void ar_poly(const float *xy, int n, uint32_t c)
+{
+    float nx[16], ny[16], nd[16], area = 0;
+    float minx = 1e9f, miny = 1e9f, maxx = -1e9f, maxy = -1e9f;
+    if (n < 3 || n > 16) return;
+    for (int i = 0; i < n; i++) {
+        const float *p = xy + i * 2, *q = xy + (i + 1) % n * 2;
+        area += p[0] * q[1] - q[0] * p[1];
+        minx = fminf(minx, p[0]); maxx = fmaxf(maxx, p[0]);
+        miny = fminf(miny, p[1]); maxy = fmaxf(maxy, p[1]);
+    }
+    int x0, y0, x1, y1, m = 0;
+    if (fabsf(area) < 1 || !box(minx + s_ox - 1, miny + s_oy - 1, maxx + s_ox + 1, maxy + s_oy + 1, &x0, &y0, &x1, &y1)) return;
+    float sg = area > 0 ? 1 : -1;
+    for (int i = 0; i < n; i++) {
+        const float *p = xy + i * 2, *q = xy + (i + 1) % n * 2;
+        float ex = q[0] - p[0], ey = q[1] - p[1], l = sqrtf(ex * ex + ey * ey);
+        if (l < 0.01f) continue;
+        nx[m] = -ey / l * sg;
+        ny[m] = ex / l * sg;
+        nd[m] = -(nx[m] * (p[0] + s_ox) + ny[m] * (p[1] + s_oy));
+        m++;
+    }
+    uint16_t col = ar_565(c);
+    for (int py = y0; py <= y1; py++) {
+        float lo = x0, hi = x1, slo = x0, shi = x1;      /* край и сплошная часть */
+        for (int i = 0; i < m && lo <= hi; i++) {
+            float k = ny[i] * py + nd[i];
+            if (fabsf(nx[i]) < 0.001f) {
+                if (k < -0.5f) hi = lo - 1;
+                if (k < 0.5f) shi = slo - 1;
+            } else if (nx[i] > 0) {
+                lo = fmaxf(lo, (-0.5f - k) / nx[i]);
+                slo = fmaxf(slo, (0.5f - k) / nx[i]);
+            } else {
+                hi = fminf(hi, (-0.5f - k) / nx[i]);
+                shi = fminf(shi, (0.5f - k) / nx[i]);
+            }
+        }
+        if (lo > hi) continue;
+        uint16_t *row = s_dst + py * AR_W;
+        int a = (int)ceilf(lo), b = (int)floorf(hi);
+        int sa = slo <= shi ? (int)ceilf(slo) : b + 1, sb = slo <= shi ? (int)floorf(shi) : b;
+        for (int px = a; px <= b; px++) {
+            if (px >= sa && px <= sb) {
+                span(row, px, sb, col);
+                px = sb;
+                continue;
+            }
+            float d = 1;
+            for (int i = 0; i < m; i++) d = fminf(d, nx[i] * px + ny[i] * py + nd[i] + 0.5f);
+            put(&row[px], col, cover(d));
+        }
+    }
+}
+
+void ar_half(float x, float y, float r, float a, uint32_t c)
+{
+    float p[28];
+    for (int i = 0; i < 14; i++) {
+        p[i * 2] = x + r * cosf(a + AR_PI * i / 13);
+        p[i * 2 + 1] = y + r * sinf(a + AR_PI * i / 13);
+    }
+    ar_poly(p, 14, c);
 }
 
 /* ---------- спрайты ---------- */
